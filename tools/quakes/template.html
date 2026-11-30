@@ -234,6 +234,7 @@ draw();let rw=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-r
  function vis(lon,lat){return d3.geoDistance([lon,lat],ctr)<1.52}
  /* Live quakes: the USGS catalog, magnitude 4.5 and up, last 90 days, read in the browser. If it does not answer, the copy saved with the page stays, with its own date.
     Labels follow a fixed rule, not a pick: the largest quakes of the last 7 days, magnitude 6 or more, up to four. */
+ window.setStations=function(G){if(!M)return;M.stations=G.filter(t=>t.lon!=null&&t.speed!=null).map(t=>[t.id,t.lon,t.lat,t.speed,t.heading,t.info]);draw()};
  function liveQuakes(){const t=new Date(Date.now()-90*864e5).toISOString().slice(0,19);
   fetch('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minmagnitude=4.5&orderby=time&starttime='+t).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j.features||j.features.length<100)throw 0;
    const now=Date.now(),fm=d=>new Date(d).toUTCString().replace(/^\w+, /,'').replace(/ \d{4} /,' ').replace(/:\d\d GMT/,' UTC');
@@ -270,8 +271,8 @@ draw();let rw=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-r
     c.beginPath();c.moveTo(x2+6*Math.cos(ang),y2+6*Math.sin(ang));c.lineTo(x2+5*Math.cos(ang+2.4),y2+5*Math.sin(ang+2.4));c.lineTo(x2+5*Math.cos(ang-2.4),y2+5*Math.sin(ang-2.4));c.closePath();c.fillStyle=col.fg;c.fill();
     c.beginPath();c.arc(p[0],p[1],3,0,6.2832);c.fillStyle=col.fg;c.fill();c.strokeStyle=col.panel;c.lineWidth=1.5;c.stroke();
     hits.push({x:p[0],y:p[1],r:9,html:`<b>GPS station ${s[0]}</b><br>${s[5]}<br>${s[3].toFixed(1)} mm a year`})})}
-  c.font='600 12px Inter, system-ui, sans-serif';c.textBaseline='middle';M.week.forEach((w,i)=>{if(!vis(w.lon,w.lat))return;const p=proj([w.lon,w.lat]);const dx=i===0?14:-14,dy=i===2?20:-18,tw=c.measureText(w.label).width;let x=dx<0?p[0]+dx-tw:p[0]+dx;x=Math.max(6,Math.min(W-tw-6,x));const y=p[1]+dy;
-    c.strokeStyle=col.fg;c.lineWidth=1;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(Math.max(x,Math.min(x+tw,p[0])),y+(dy<0?9:-9));c.stroke();c.fillStyle=col.panel;c.globalAlpha=.9;c.fillRect(x-4,y-9,tw+8,18);c.globalAlpha=1;c.fillStyle=col.fg;c.fillText(w.label,x,y)});
+  c.font='600 12px Inter, system-ui, sans-serif';c.textBaseline='middle';const placed=[],xr=W-52;M.week.forEach((w,i)=>{if(!vis(w.lon,w.lat))return;const p=proj([w.lon,w.lat]);let lab=w.label;const maxw=Math.min(240,xr-12);while(c.measureText(lab).width>maxw&&lab.length>8)lab=lab.slice(0,-2).replace(/[ ,]+$/,'')+'…';w=Object.assign({},w,{label:lab});const tw=c.measureText(lab).width;let x=0,y=0,ok=false;for(const [dx,dy] of [[14,-18],[-14,-18],[14,20],[-14,20],[14,-40],[-14,40]]){x=dx<0?p[0]+dx-tw:p[0]+dx;x=Math.max(6,Math.min(xr-tw-6,x));y=Math.max(14,Math.min(H-14,p[1]+dy));if(!placed.some(q=>x<q[0]+q[2]+6&&x+tw+6>q[0]&&Math.abs(y-q[1])<20)){ok=true;break}}placed.push([x,y,tw]);
+    c.strokeStyle=col.fg;c.lineWidth=1;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(Math.max(x,Math.min(x+tw,p[0])),y+(y<p[1]?9:-9));c.stroke();c.fillStyle=col.panel;c.globalAlpha=.9;c.fillRect(x-4,y-9,tw+8,18);c.globalAlpha=1;c.fillStyle=col.fg;c.fillText(w.label,x,y)});
   cap.textContent=`Showing ${Q.length} of ${M.quakes.filter(q=>q[4]<=days&&q[2]>=minMag).length} quakes of magnitude ${minMag}+ from the last ${days} days (the rest are on the far side). ${M.live?'Live from the USGS catalog, read':'Saved copy of the catalog, pulled'} ${new Date(M.fetched).toUTCString().replace(/^\w+, /,'').replace(':00 GMT',' UTC').replace(/:\d\d GMT/,' UTC')}.`}
  let raf=0;const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  const pts=new Map();let pinch=0,moved=false;
