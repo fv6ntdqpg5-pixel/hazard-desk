@@ -69,7 +69,7 @@ NEW = '''<section>
 
 <section>
   <h2>How the ground is moving</h2>
-  <p>Earthquakes are the moments a fault slips. Between them, GPS stations fixed to the ground record the slow motion to within a few millimeters. These records come from the Nevada Geodetic Laboratory, which processes stations worldwide every day; its data arrives about two weeks after the day it measures. This section is refreshed on the 1st of each month, and every day for 30 days after any quake of magnitude 8.0 or larger. <span id="gWhen"></span></p>
+  <p>Earthquakes are the moments a fault slips. Between them, GPS stations fixed to the ground record the slow motion to within a few millimeters. These records come from the Nevada Geodetic Laboratory, which processes stations worldwide every day; its data arrives about two weeks after the day it measures. This section is refreshed on the 1st of each month, and every day for 30 days after any quake of magnitude 7.5 or larger. <span id="gWhen"></span></p>
 
   <h3>California: the coast sliding past the desert</h3>
   <p>Vandenberg, on the coast, measured against Goldstone in the Mojave. The two sit on opposite sides of the San Andreas fault system. <span id="vgTxt"></span> The small step in July 2019 is the Ridgecrest earthquakes (magnitude 6.4 and 7.1, about 75 km from Goldstone).</p>
@@ -80,7 +80,7 @@ NEW = '''<section>
   <div class="fig"><div class="legend"><span><i style="background:var(--s1)"></i>North</span><span><i class="dash"></i>East</span></div><div class="figwrap" id="ad"></div><p class="cap" id="adCap">Position of Victoria (ALBH) relative to Penticton (DRAO), millimeters, weekly middle values.</p></div>
 
   <h3>Big quakes and the ground near them</h3>
-  <p>For every quake of magnitude 8.0 or larger in the past year, the up to three nearest GPS stations within 1,000 km, and how far each moved: the middle position of the 14 days after the quake minus the 14 days before. The July 2026 magnitude 7.3 off Chiapas is kept as a worked example.</p>
+  <p>For every quake of magnitude 7.5 or larger in the past year, the up to three nearest GPS stations within 1,000 km, and how far each moved: the middle position of the 14 days after the quake minus the 14 days before. The July 2026 magnitude 7.3 off Chiapas is kept as a worked example.</p>
   <div id="evs"></div>
 
   <h3>Station speeds around the North Pacific</h3>

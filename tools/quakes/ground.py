@@ -4,9 +4,10 @@
 Writes quakes/ground.json. Run by .github/workflows/ground.yml.
   python3 tools/quakes/ground.py          refresh now
   python3 tools/quakes/ground.py --auto   refresh only when due: on the 1st of the month (UTC), when ground.json is
-                                          missing, or every day for 30 days after any quake of magnitude 8.0 or larger
+                                          missing, or every day for 30 days after any quake of magnitude 7.5 or larger
                                           (Randy, Nov 30, 2026: "we'll do monthly unless there's an 8.0 or greater - that
-                                          triggers a refresh"). GPS data arrives about two weeks after the day it
+                                          triggers a refresh", then "Okay - we're good with 7.5"; 7.5+ is about 5 a year
+                                          since 1997, 8.0+ about 1). GPS data arrives about two weeks after the day it
                                           measures, so a single refresh right after a quake would show nothing yet.
 
 What it computes (no judgment calls: fixed stations, fixed rules):
@@ -15,7 +16,7 @@ What it computes (no judgment calls: fixed stations, fixed rules):
    Penticton (Cascadia, since 2005), weekly middle values;
  - for each tracked quake, the nearest stations and their daily positions around it, with the step: the middle
    position of the 14 days after minus the 14 days before. Tracked quakes: the July 17, 2026 M7.3 off Chiapas
-   (station CN25, kept as the worked example) plus every M8.0+ of the last 365 days, with up to three stations
+   (station CN25, kept as the worked example) plus every M7.5+ of the last 365 days, with up to three stations
    within 1,000 km that reported within the 60 days before it (until their data reaches past the quake, the step
    is null and the page says the data has not arrived yet).
 (c) 2026 Randy Barnhill. All rights reserved. Built with AI (Claude).
@@ -112,12 +113,12 @@ def event_block(ev, sta, km):
 def main():
     auto = '--auto' in sys.argv
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
-    js = json.loads(get('%s&minmagnitude=8&starttime=%s' % (USGS, (now - dt.timedelta(days=365)).strftime('%Y-%m-%d'))))
+    js = json.loads(get('%s&minmagnitude=7.5&starttime=%s' % (USGS, (now - dt.timedelta(days=365)).strftime('%Y-%m-%d'))))
     big = [dict(id=f['id'], mag=round(f['properties']['mag'], 1), place=f['properties']['place'] or '', t=dt.datetime.fromtimestamp(f["properties"]["time"] / 1000, dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
                 lon=f['geometry']['coordinates'][0], lat=f['geometry']['coordinates'][1]) for f in js.get('features', [])]
     recent = [b for b in big if (now - dt.datetime.strptime(b['t'], '%Y-%m-%dT%H:%MZ')).days <= 30]
     if auto:
-        why = 'missing' if not os.path.exists(OUT) else 'first of the month' if now.day == 1 else ('M8.0+ in the last 30 days: ' + ', '.join('M%.1f %s' % (b['mag'], b['place']) for b in recent)) if recent else None
+        why = 'missing' if not os.path.exists(OUT) else 'first of the month' if now.day == 1 else ('M7.5+ in the last 30 days: ' + ', '.join('M%.1f %s' % (b['mag'], b['place']) for b in recent)) if recent else None
         if not why: print('not due: no refresh today'); return
         print('refreshing:', why)
     res = dict(built=now.strftime('%Y-%m-%dT%H:%MZ'), stations=[], pairs={}, events=[], m8=big)
@@ -169,7 +170,7 @@ def main():
     tmp = OUT + '.tmp'
     json.dump(res, open(tmp, 'w'), separators=(',', ':'))
     os.replace(tmp, OUT)
-    print('wrote', OUT, os.path.getsize(OUT), 'bytes;', len(res['stations']), 'stations;', len(big), 'M8+ in the last year; GPS to', last_day)
+    print('wrote', OUT, os.path.getsize(OUT), 'bytes;', len(res['stations']), 'stations;', len(big), 'M7.5+ in the last year; GPS to', last_day)
 
 
 if __name__ == '__main__':
