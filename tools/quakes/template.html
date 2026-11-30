@@ -1,0 +1,295 @@
+<title>Pacific Rim Quake Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one reading column; each finding is a plain statement, then the chart that backs it, then the table of the numbers. */
+:root{--bg:#f6f7f8;--panel:#ffffff;--fg:#15191d;--muted:#5b6670;--line:#dfe3e7;--band:#d5dbe1;--s1:#257de0;--s2:#f47230;--s3:#00b894;--sea:#e7eef4;--land:#fbfbf9;--coast:#9aa7b3;--warn:#8a5a00;--warnbg:#fff4d6;
+  --display:'Space Grotesk',system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111417;--panel:#191d21;--fg:#eceff1;--muted:#9aa5ae;--line:#2c3238;--band:#39424a;--s1:#338ced;--s2:#e76624;--s3:#00a888;--sea:#0e1418;--land:#232a30;--coast:#56626c;--warn:#f0c869;--warnbg:#2e2710;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111417;--panel:#191d21;--fg:#eceff1;--muted:#9aa5ae;--line:#2c3238;--band:#39424a;--s1:#338ced;--s2:#e76624;--s3:#00a888;--sea:#0e1418;--land:#232a30;--coast:#56626c;--warn:#f0c869;--warnbg:#2e2710;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+h1{font:700 clamp(1.7rem,5vw,2.4rem)/1.1 var(--display);margin:0;text-wrap:balance}
+h2{font:600 1.3rem/1.2 var(--display);margin:0 0 8px;text-wrap:balance}
+h3{font:600 1rem/1.3 var(--display);margin:0 0 4px}
+p{margin:0 0 10px;max-width:68ch}
+.kick{font:600 .74rem var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.lede{font-size:1.08rem}
+.small{font-size:.86rem;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:6px}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 14px 10px;margin:8px 0}
+.fig .cap{font-size:.84rem;color:var(--muted);margin:6px 0 0}
+.note{background:var(--warnbg);color:var(--fg);border-left:4px solid var(--warn);padding:10px 14px;border-radius:4px}
+.note b{color:var(--warn)}
+ul{margin:0 0 10px;padding-left:20px;max-width:68ch}li{margin:3px 0}
+.tw{overflow-x:auto;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.78rem}
+td.n,th.n{text-align:right;white-space:nowrap}
+details summary{cursor:pointer;color:var(--muted);font-size:.9rem;padding:4px 0}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--body);fill:var(--muted);font-size:11px}
+svg text.v{fill:var(--fg)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.84rem;color:var(--fg);margin:0 0 6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend i.dash{height:0;border-top:3px dashed var(--s2);background:none!important}
+.tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);font-size:.8rem;padding:5px 8px;border-radius:5px;white-space:nowrap;z-index:5}
+.figwrap{position:relative}
+
+#map{position:relative;touch-action:none;cursor:grab;border-radius:8px;overflow:hidden}
+#map canvas{display:block;width:100%;height:auto}
+#map.drag{cursor:grabbing}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:.86rem;margin:0 0 10px}
+.ctl .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ctl .lab{color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:5px 11px;font:500 .84rem var(--body);color:var(--fg);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.ctl label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+.zoom button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--fg);font:600 1.1rem var(--body);text-align:center;line-height:34px}
+.zoom button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+#mapfig.ter{--s1:#ffd92e;--s2:#ff8a1f;--s3:#ff4fa3}
+#mapfig.ter .key svg circle[fill="var(--s1)"],#mapfig.ter .key svg path{stroke:#111;stroke-width:1}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;margin:10px 0 0;color:var(--fg)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key svg{width:auto;height:14px;overflow:visible}
+footer{font-size:.84rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+a{color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+</style>
+<main>
+<header>
+  <p class="kick">Report &middot; data pulled {{FETCH}}</p>
+  <h1>Pacific Rim Quake Check</h1>
+  <p class="lede" style="margin-top:12px">A magnitude 7.4 in the Aleutians, a 6.7 under Kamchatka, a 6.8 under southern Mexico and a 5.0 off Los Angeles all struck within three days. This report checks two things against the public record: whether the rim is more active than usual, and what GPS stations show about how the ground is moving.</p>
+</header>
+
+<section>
+  <h2>The map</h2>
+  <p>Every quake of magnitude 4.5 or larger in the last 90 days, on the plate boundaries where they happen. Drag to turn the globe any way you like, over the poles included, or press the round arrow to let it spin. Pinch or use the buttons to zoom, and hover or tap a mark for its details. The surface is NASA&rsquo;s Blue Marble picture: real land color, mountain shading and the shape of the ocean floor, so the deep trenches the quakes follow show up as dark lines offshore. The arrows show how fast and which way each GPS station is moving.</p>
+  <div class="fig">
+    <div class="ctl">
+      <div class="grp"><span class="lab">Last</span><div class="seg" id="cDays"><button type="button" data-v="7">7 days</button><button type="button" data-v="30" aria-pressed="true">30 days</button><button type="button" data-v="90">90 days</button></div></div>
+      <div class="grp"><span class="lab">Magnitude</span><div class="seg" id="cMag"><button type="button" data-v="4.5" aria-pressed="true">4.5+</button><button type="button" data-v="5">5+</button><button type="button" data-v="6">6+</button></div></div>
+      <div class="grp"><label><input type="checkbox" id="cPl" checked> Plate boundaries</label><label><input type="checkbox" id="cGps" checked> GPS motion</label><label><input type="checkbox" id="cBox"> Regions</label><label><input type="checkbox" id="cTer" checked> Terrain</label></div>
+    </div>
+    <div class="figwrap"><div id="map" role="img" aria-label="Globe centered on the Pacific showing recent earthquakes along the plate boundaries. The same quakes of magnitude 6 and larger are listed in a table below."><canvas id="mapc"></canvas><div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button><button type="button" id="zHome" aria-label="Reset the view" title="Reset the view">&#8962;</button><button type="button" id="zSpin" aria-label="Spin the globe" aria-pressed="false" title="Spin the globe">&#8635;</button></div></div></div>
+    <div class="key" aria-label="Map key">
+      <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="var(--s1)"/></svg>Shallow, under 70 km</span>
+      <span><svg viewBox="0 0 14 14"><path d="M7 0.5 13.5 7 7 13.5 0.5 7Z" fill="var(--s2)"/></svg>Intermediate, 70 to 300 km</span>
+      <span><svg viewBox="0 0 14 14"><path d="M7 1 13.5 13 0.5 13Z" fill="var(--s3)"/></svg>Deep, over 300 km</span>
+      <span><svg viewBox="0 0 44 14"><circle cx="5" cy="7" r="2.5" fill="var(--muted)"/><circle cx="18" cy="7" r="4.5" fill="var(--muted)"/><circle cx="36" cy="7" r="7" fill="var(--muted)"/></svg>Magnitude 4.5, 6, 7.4</span>
+      <span><svg viewBox="0 0 26 14"><line x1="0" y1="7" x2="26" y2="7" stroke="var(--fg)" stroke-width="3"/></svg>Subduction zone</span>
+      <span><svg viewBox="0 0 26 14"><line x1="0" y1="7" x2="26" y2="7" stroke="var(--fg)" stroke-width="1.6" stroke-dasharray="5 3"/></svg>Sliding (transform) boundary</span>
+      <span><svg viewBox="0 0 26 14"><line x1="0" y1="7" x2="26" y2="7" stroke="var(--fg)" stroke-width="1.6" stroke-dasharray="1.5 3"/></svg>Spreading boundary</span>
+      <span><svg viewBox="0 0 26 14"><line x1="0" y1="7" x2="26" y2="7" stroke="var(--fg)" stroke-width="1.2"/></svg>Other collision boundary</span>
+      <span><svg viewBox="0 0 30 14"><path d="M1 11 24 4" stroke="var(--fg)" stroke-width="2" fill="none"/><path d="M27 3 20 2.2 22 8Z" fill="var(--fg)"/></svg>GPS station motion</span>
+    </div>
+    <p class="cap" id="mapcap">Loading the map data&hellip;</p>
+  </div>
+</section>
+
+<section>
+  <h2>What the record shows</h2>
+  <ul>
+    <li><b>The world is on the busy side of normal, not outside it.</b> {{W30}} quakes of magnitude 5 or larger in the last 30 days. A typical 30 days has {{WMED}}; eight in ten fall between {{WP10}} and {{WP90}}. This one ranks above {{WR}}% of 30-day periods since 1996.</li>
+    <li><b>2026 is an average year.</b> {{M7NOW}} quakes of magnitude 7 or larger so far, against a middle value of {{M7MED}} by this date (range {{M7LO}} to {{M7HI}} since 1997). Magnitude 6 or larger: {{M6NOW}} so far, middle value {{M6MED}} (range {{M6LO}} to {{M6HI}}).</li>
+    <li><b>One stretch of the rim is clearly above its usual range over 90 days:</b> New Guinea, the Solomons and Vanuatu, driven by a run of quakes near Vanuatu in October. Alaska and the Aleutians moved above their usual 30-day range on Nov 30 because of the 7.4 and its aftershocks.</li>
+    <li><b>This week's four quakes are far apart and at very different depths.</b> The closest pair, Kamchatka and the Aleutians, are 1,303 km apart; one was 191 km deep and the other about 10 km. Nothing in this data links them.</li>
+    <li><b>The crust is moving steadily, and GPS shows it.</b> The California coast moves northwest past the Mojave at {{VGSPEED}} mm a year, about {{VGTOTAL}} meters since mid-2000. A July quake off Mexico moved a station 205 km away by {{STEPN}} mm in a day.</li>
+  </ul>
+  <p class="note"><b>Limits.</b> None of this predicts an earthquake. A fault that has been quiet can be storing strain. The GPS records used here end on {{GPSEND}}, before this week's quakes, so any ground shift from them is not in the data yet.</p>
+</section>
+
+<section>
+  <h2>Each stretch of the rim against its own history</h2>
+  <p>The Pacific rim is split here into twelve regions. For each, the blue dot is the number of magnitude 5+ quakes in the last 30 days. The grey bar is where that region's 30-day count falls eight times out of ten, and the dark tick is its typical value, both from 364 earlier 30-day periods back to December 1996.</p>
+  <div class="fig"><div class="figwrap" id="segs"></div>
+  <p class="cap">A dot inside the grey bar is an ordinary month for that region. A dot to the right of it is a busy one. Hover or tap a row for the numbers.</p></div>
+  <details><summary>Table of these numbers, with the last 90 days</summary>
+  <div class="tw"><table><thead><tr><th>Region</th><th class="n">M5+ last 30 days</th><th class="n">Typical</th><th class="n">8 in 10 fall in</th><th class="n">M5+ last 90 days</th><th class="n">Typical 90 days</th><th class="n">M6+ last 90 days</th><th class="n">M6+ average per 90 days</th></tr></thead><tbody>{{SEGTAB}}</tbody></table></div></details>
+  <p><b>Reading it.</b> Over 90 days, New Guinea&ndash;Solomons&ndash;Vanuatu had 145 quakes of magnitude 5+ against a typical 52.5, and 14 of magnitude 6+ against an average of about 7. The South America box (which here includes Panama, where a 7.7 struck on Oct 9) and Izu-Bonin&ndash;Marianas were also in the top tenth of their own 90-day records. In the last 30 days Kamchatka, Taiwan&ndash;Philippines, Mexico&ndash;Central America and Cascadia were at or below typical. A rim-wide surge would lift most regions together; this shows a few busy patches and several quiet ones.</p>
+</section>
+
+<section>
+  <h2>Is 2026 unusual?</h2>
+  <p>Quakes of magnitude 7 or larger, worldwide, per year. Over the 29 full years the average is {{M7AVG}} a year, with {{M6AVG}} a year between magnitude 6 and 6.9, and {{M8TOT}} of magnitude 8 or larger in all. 2026 has had none of magnitude 8.</p>
+  <div class="fig"><div class="figwrap" id="years"></div><p class="cap">The 2026 bar is hatched because the year is not over.</p></div>
+</section>
+
+<section>
+  <h2>Every magnitude 6+ quake in the last 30 days</h2>
+  <div class="tw"><table><thead><tr><th>When (UTC)</th><th class="n">Mag.</th><th>Where</th><th class="n">Depth, km</th><th>Region here</th></tr></thead><tbody>{{ROWS}}</tbody></table></div>
+  <p class="small">The world had {{W6}} of these in 30 days; the 30-year average works out to about {{W6EXP}} per 30 days. The Los Angeles quake (magnitude 5.0, Nov 28, 17:30 UTC, 12.8 km deep, 5 km southwest of Manhattan Beach) is below this table's cutoff.</p>
+  <h3>Why distance and depth matter</h3>
+  <p>USGS describes a large quake as raising the chance of more quakes within about two to three lengths of the fault that broke, which for a magnitude 7 is on the order of 100 to 200 km. A USGS study of every magnitude 7+ quake over 30 years (Parsons and Velasco, 2011) found small tremors set off around the world as the waves passed, but no rise in magnitude 5+ quakes far from the mainshock. Distances between this week's quakes, measured from the catalog: Kamchatka to the Aleutians 1,303 km; Los Angeles to southern Mexico 3,152 km; Los Angeles to the Aleutians 5,417 km.</p>
+</section>
+
+<section>
+  <h2>How the crust is moving</h2>
+  <p>Earthquakes are the moments a fault slips. Between them, GPS stations fixed to the ground record the slow motion to within a few millimeters. These records come from the Nevada Geodetic Laboratory, which processes stations worldwide every day.</p>
+
+  <h3>California: the coast sliding past the desert</h3>
+  <p>Vandenberg, on the coast, measured against Goldstone in the Mojave. The two sit on opposite sides of the San Andreas fault system. Since mid-2000 the coast station has moved {{VGTOTAL}} meters toward the {{VGDIR}} relative to the desert one, at a steady {{VGSPEED}} mm a year. The small step in July 2019 is the Ridgecrest earthquakes (magnitude 6.4 and 7.1, about 75 km from Goldstone), which shifted the desert station by roughly 35 to 45 mm in two days.</p>
+  <div class="fig"><div class="legend"><span><i style="background:var(--s1)"></i>North</span><span><i class="dash"></i>East (negative is west)</span></div><div class="figwrap" id="vg"></div><p class="cap">Position of Vandenberg relative to Goldstone, millimeters, weekly middle values, 2000 to Nov 2026.</p></div>
+
+  <h3>Mexico: a quake moving the ground in a day</h3>
+  <p>Station CN25 in Chiapas, 205 km from the magnitude 7.3 that struck offshore on July 17, 2026. Its position shifted {{STEPN}} mm south and {{STEPE}} mm west between the two weeks before and the two weeks after; its day-to-day scatter beforehand was {{STEPSC}} mm. Today's magnitude 6.8, 150 km from the same station, is too recent to appear.</p>
+  <div class="fig"><div class="legend"><span><i style="background:var(--s1)"></i>North</span><span><i class="dash"></i>East</span></div><div class="figwrap" id="cn"></div><p class="cap">CN25 daily position in 2026, millimeters, measured against stable North America. The vertical line marks July 17.</p></div>
+
+  <h3>Cascadia: the coast being squeezed inland</h3>
+  <p>Victoria, British Columbia, measured against Penticton in the interior. The coast station moves {{ADSPEED}} mm a year toward the {{ADDIR}} relative to the interior, the direction the offshore plate pushes. No large quake has released that squeeze in the period shown.</p>
+  <div class="fig"><div class="legend"><span><i style="background:var(--s1)"></i>North</span><span><i class="dash"></i>East</span></div><div class="figwrap" id="ad"></div><p class="cap">Position of Victoria (ALBH) relative to Penticton (DRAO), millimeters, weekly middle values, 2005 to Nov 2026.</p></div>
+
+  <h3>Speeds at the stations nearest this week's quakes</h3>
+  <p>Each station's steady motion over the last six years, measured against the stable interior of North America.</p>
+  <div class="tw"><table><thead><tr><th>Station</th><th>Where</th><th class="n">Speed, mm/yr</th><th>Toward</th><th class="n">Up or down, mm/yr</th></tr></thead><tbody>{{GROWS}}</tbody></table></div>
+  <p class="small">No station with current data was found near the Kamchatka quake; the two at Petropavlovsk stopped reporting in September 2025.</p>
+</section>
+
+<section>
+  <h2>How this was done, and what was not checked</h2>
+  <ul>
+    <li><b>Earthquakes.</b> The USGS catalog (ANSS ComCat) through its public query service: every quake of magnitude 5 or larger worldwide from December 1996, {{TOTAL}} events. Events USGS types as anything other than an earthquake were left out.</li>
+    <li><b>Regions.</b> Plain latitude and longitude boxes drawn for this report, not official fault boundaries. A quake near a box edge can land in the neighbor, and Panama falls in the South America box.</li>
+    <li><b>"Typical" and "8 in 10".</b> The middle value and the 10th to 90th percentile of back-to-back 30-day (or 90-day) counts for that region. Percentiles were used because aftershock runs make averages misleading.</li>
+    <li><b>Catalog over time.</b> Magnitude 5 was chosen because quakes that size have been recorded worldwide for the whole period. Recent quakes can still be revised by USGS; this week's magnitudes and depths may change.</li>
+    <li><b>GPS speeds.</b> The middle value of all one-year position changes over the last six years, a simplified form of the laboratory's own method. The laboratory's published speeds may differ by a few tenths of a millimeter a year. Reasons for each station's motion are not derived here.</li>
+    <li><b>Not done.</b> No strain or stress calculation, no fault-by-fault slip budget, no forecast. The statements about triggering come from USGS publications, not from this analysis.</li>
+  </ul>
+  <p class="small">Globe surface: NASA Earth Observatory, Blue Marble Next Generation with topography and bathymetry (August 2004 composite; public domain), brightened and shaded here for display. It is a picture, not elevation data.</p>
+  <p class="small">Sources: USGS Earthquake Hazards Program, earthquake.usgs.gov (catalog; FAQ "Can a large earthquake trigger earthquakes in distant locations or on other faults?"; Parsons and Velasco, "Absence of remotely triggered large earthquakes beyond the mainshock region", Nature Geoscience, 2011). Nevada Geodetic Laboratory, geodesy.unr.edu (station positions, IGS20 solutions and North America frame). Map: coastlines from Natural Earth (via the world-atlas package); plate boundaries from Peter Bird, "An updated digital model of plate boundaries" (2003), as converted by Hugo Ahlenius, Nordpil (Open Data Commons Attribution License).</p>
+</section>
+<footer>&copy; 2026 Randy Barnhill. All rights reserved. Prepared by Randy Barnhill, founder of Barnhill Industrial Group, with Claude (AI): the data pulls, calculations and charts were done by AI at his direction.</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const D={{DATA}};
+const NS='http://www.w3.org/2000/svg';
+function el(n,a,p,t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;if(p)p.appendChild(e);return e}
+function tipFor(wrap){const t=document.createElement('div');t.className='tip';t.hidden=true;wrap.appendChild(t);return{show(html,x,y){t.innerHTML=html;t.hidden=false;const w=wrap.clientWidth,tw=t.offsetWidth;t.style.left=Math.max(0,Math.min(w-tw,x-tw/2))+'px';t.style.top=Math.max(0,y-t.offsetHeight-10)+'px'},hide(){t.hidden=true}}}
+function px(svg,evt){const r=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;return{x:(evt.clientX-r.left)*vb.width/r.width,y:(evt.clientY-r.top)*vb.height/r.height,sx:r.width/vb.width,sy:r.height/vb.height}}
+function segChart(){const wrap=document.getElementById('segs');const narrow=wrap.clientWidth<560;const W=narrow?380:720,L=narrow?8:226,R=narrow?64:76,rowH=narrow?46:30,top=24;
+  const H=top+D.segs.length*rowH+6;const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Magnitude 5 and larger quakes in the last 30 days for twelve Pacific rim regions, each against its usual range. The same numbers are in the table below.'},wrap);
+  const max=40,x=v=>L+(W-L-R)*Math.min(v,max)/max;const tip=tipFor(wrap);
+  [0,10,20,30,40].forEach(v=>{el('line',{x1:x(v),x2:x(v),y1:top-4,y2:H-4,stroke:'var(--line)','stroke-width':1},svg);el('text',{x:x(v),y:12,'text-anchor':'middle'},svg,v)});
+  D.segs.forEach((s,i)=>{const y=top+i*rowH+(narrow?30:rowH/2);const g=el('g',{tabindex:0},svg);
+    el('rect',{x:0,y:top+i*rowH,width:W,height:rowH,fill:'transparent'},g);
+    el('text',{x:narrow?L:L-12,y:narrow?top+i*rowH+15:y+4,'text-anchor':narrow?'start':'end',class:'v'},g,s.name);
+    el('rect',{x:x(s.p10),y:y-5,width:Math.max(2,x(s.p90)-x(s.p10)),height:10,rx:5,fill:'var(--band)'},g);
+    el('rect',{x:x(s.med30)-1.5,y:y-8,width:3,height:16,rx:1.5,fill:'var(--fg)'},g);
+    el('circle',{cx:x(s.c30),cy:y,r:6,fill:'var(--s1)',stroke:'var(--panel)','stroke-width':2},g);
+    el('text',{x:W-R+10,y:y+4,class:'v'},g,s.c30+(s.c30>s.p90?' ▲':''));
+    const show=()=>tip.show(`<b>${s.name}</b><br>Last 30 days: ${s.c30} · typical ${s.med30}<br>8 in 10 periods: ${s.p10} to ${s.p90}`,(x(s.c30))*wrap.clientWidth/W,(y-10)*wrap.clientWidth/W);
+    g.addEventListener('pointerenter',show);g.addEventListener('focus',show);g.addEventListener('pointerleave',()=>tip.hide());g.addEventListener('blur',()=>tip.hide())});
+  el('text',{x:W-R+10,y:12},svg,'count')}
+function yearChart(){const wrap=document.getElementById('years');const narrow=wrap.clientWidth<560;const W=narrow?400:720,H=narrow?220:250,L=30,R=8,T=14,B=26;const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Magnitude 7 and larger quakes per year, 1997 to 2026.'},wrap);const tip=tipFor(wrap);
+  const defs=el('defs',{},svg);const pat=el('pattern',{id:'hatch',width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);el('rect',{width:6,height:6,fill:'var(--panel)'},pat);el('rect',{width:3,height:6,fill:'var(--s1)'},pat);
+  const max=25,y=v=>T+(H-T-B)*(1-v/max),n=D.yearly.length,bw=(W-L-R)/n;
+  [0,5,10,15,20,25].forEach(v=>{el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)','stroke-width':1},svg);el('text',{x:L-6,y:y(v)+4,'text-anchor':'end'},svg,v)});
+  D.yearly.forEach((d,i)=>{const v=d.m7+d.m8,x0=L+i*bw+1,last=i===n-1;const rr=Math.min(4,(bw-2)/2);const r=el('path',{d:`M${x0},${y(0)}V${y(v)+rr}q0,${-rr} ${rr},${-rr}H${x0+bw-2-rr}q${rr},0 ${rr},${rr}V${y(0)}Z`,fill:last?'url(#hatch)':'var(--s1)',stroke:last?'var(--s1)':'none','stroke-width':1,tabindex:0},svg);
+    if((d.y%(narrow?10:5)===0&&d.y<(narrow?2020:2025))||last)el('text',{x:x0+(bw-2)/2,y:H-8,'text-anchor':last?'end':'middle'},svg,last?'2026 so far':d.y);
+    if(last)el('text',{x:x0+(bw-2)/2,y:y(v)-5,'text-anchor':'middle',class:'v'},svg,v);
+    const show=()=>tip.show(`<b>${d.y}${last?' so far':''}</b><br>M7 and larger: ${v}${d.m8?' (of which M8+: '+d.m8+')':''}<br>M6 to 6.9: ${d.m6}`,(x0+bw/2)*wrap.clientWidth/W,y(v)*wrap.clientWidth/W);
+    r.addEventListener('pointerenter',show);r.addEventListener('focus',show);r.addEventListener('pointerleave',()=>tip.hide());r.addEventListener('blur',()=>tip.hide())})}
+function lineChart(id,data,o){const wrap=document.getElementById(id);const narrow=wrap.clientWidth<560;const W=narrow?400:720,H=narrow?230:(o.h||280),L=narrow?38:44,R=narrow?40:52,T=12,B=26;const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.label},wrap);const tip=tipFor(wrap);
+  const xs=data.map(d=>d[0]),x0=o.x0!=null?o.x0:Math.floor(xs[0]),x1=o.x1!=null?o.x1:xs[xs.length-1];let lo=Infinity,hi=-Infinity;data.forEach(d=>{lo=Math.min(lo,d[1],d[2]);hi=Math.max(hi,d[1],d[2])});
+  const step=o.step,y0=Math.floor(lo/step)*step,y1=Math.ceil(hi/step)*step;const X=v=>L+(W-L-R)*(v-x0)/(x1-x0),Y=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
+  for(let v=y0;v<=y1+1e-9;v+=step){el('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),stroke:v===0?'var(--muted)':'var(--line)','stroke-width':1},svg);el('text',{x:L-6,y:Y(v)+4,'text-anchor':'end'},svg,Math.round(v))}
+  o.ticks.filter((t,i)=>!narrow||i%2===0).forEach(t=>el('text',{x:X(t[0]),y:H-8,'text-anchor':'middle'},svg,t[1]));
+  if(o.mark){el('line',{x1:X(o.mark[0]),x2:X(o.mark[0]),y1:T,y2:H-B,stroke:'var(--fg)','stroke-width':1,'stroke-dasharray':'2 3'},svg);el('text',{x:X(o.mark[0])+6,y:T+10,class:'v'},svg,o.mark[1])}
+  const path=k=>data.map((d,i)=>(i?'L':'M')+X(d[0]).toFixed(1)+','+Y(d[k]).toFixed(1)).join('');
+  el('path',{d:path(2),fill:'none',stroke:'var(--s2)','stroke-width':2,'stroke-dasharray':'6 4','stroke-linejoin':'round'},svg);
+  el('path',{d:path(1),fill:'none',stroke:'var(--s1)','stroke-width':2,'stroke-linejoin':'round'},svg);
+  const last=data[data.length-1];let ya=Y(last[1]),yb=Y(last[2]);if(Math.abs(ya-yb)<13){const m=(ya+yb)/2;ya=m+(ya<yb?-7:7);yb=m+(ya<yb?7:-7)}
+  el('text',{x:W-R+6,y:ya+4,class:'v'},svg,o.names[0]);el('text',{x:W-R+6,y:yb+4,class:'v'},svg,o.names[1]);
+  const cross=el('line',{y1:T,y2:H-B,stroke:'var(--muted)','stroke-width':1,visibility:'hidden'},svg);const da=el('circle',{r:4,fill:'var(--s1)',stroke:'var(--panel)','stroke-width':2,visibility:'hidden'},svg),db=el('circle',{r:4,fill:'var(--s2)',stroke:'var(--panel)','stroke-width':2,visibility:'hidden'},svg);
+  const hit=el('rect',{x:L,y:T,width:W-L-R,height:H-T-B,fill:'transparent'},svg);
+  function move(e){const p=px(svg,e),v=x0+(p.x-L)/(W-L-R)*(x1-x0);let i=0,b=1e9;for(let k=0;k<xs.length;k++){const dd=Math.abs(xs[k]-v);if(dd<b){b=dd;i=k}}const d=data[i];
+    cross.setAttribute('x1',X(d[0]));cross.setAttribute('x2',X(d[0]));cross.setAttribute('visibility','visible');da.setAttribute('cx',X(d[0]));da.setAttribute('cy',Y(d[1]));da.setAttribute('visibility','visible');db.setAttribute('cx',X(d[0]));db.setAttribute('cy',Y(d[2]));db.setAttribute('visibility','visible');
+    tip.show(`<b>${o.fmt(d)}</b><br>${o.names[0]}: ${d[1].toFixed(1)} mm<br>${o.names[1]}: ${d[2].toFixed(1)} mm`,X(d[0])*p.sx,Math.min(Y(d[1]),Y(d[2]))*p.sy)}
+  hit.addEventListener('pointermove',move);hit.addEventListener('pointerdown',move);hit.addEventListener('pointerleave',()=>{tip.hide();[cross,da,db].forEach(n=>n.setAttribute('visibility','hidden'))})}
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ym=t=>{const y=Math.floor(t),m=Math.min(11,Math.floor((t-y)*12));return MON[m]+' '+y};
+function draw(){['segs','years','vg','cn','ad'].forEach(i=>document.getElementById(i).innerHTML='');
+  segChart();yearChart();
+  lineChart('vg',D.vg.map(d=>[d[0],d[2],d[1]]),{label:'Vandenberg relative to Goldstone: north rises and east falls steadily from 2000 to 2026.',step:200,ticks:[2000,2005,2010,2015,2020,2025].map(v=>[v,v]),names:['North','East'],fmt:d=>ym(d[0]),x0:2000,x1:2027});
+  lineChart('cn',D.cn.map(d=>[d[0],d[2],d[1],d[3]]),{label:'CN25 in 2026: the north position drops by about 7 millimeters on July 17.',step:5,h:240,ticks:[[2026.04,'Jan'],[2026.2,'Mar'],[2026.37,'May'],[2026.54,'Jul'],[2026.71,'Sep'],[2026.87,'Nov']],names:['North','East'],fmt:d=>d[3].replace(/^26([A-Z]{3})(\d\d)$/,(m,a,b)=>a[0]+a.slice(1).toLowerCase()+' '+(+b)+', 2026'),x0:2026,x1:2026.92,mark:[2026.541,'M7.3, Jul 17']});
+  lineChart('ad',D.ad.map(d=>[d[0],d[2],d[1]]),{label:'Victoria relative to Penticton: east rises about 5 millimeters a year from 2005 to 2026.',step:25,ticks:[2005,2010,2015,2020,2025].map(v=>[v,v]),names:['North','East'],fmt:d=>ym(d[0]),x0:2005,x1:2027})}
+draw();let rw=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-rw)>40){rw=innerWidth;draw()}});
+
+/* ---- The map: a draggable globe drawn on canvas. Shape carries depth and size carries magnitude, so color is never the only signal. ---- */
+(function(){const wrap=document.getElementById('map'),cv=document.getElementById('mapc'),cap=document.getElementById('mapcap');if(!window.d3||!window.topojson){cap.textContent='The map could not load its drawing library.';return}
+ const tip=tipFor(wrap.parentNode);let M=null,land=null,days=30,minMag=4.5,showPl=true,showGps=true,showBox=false,terrain=true,spin=false,tex=null,off=null,fast=false,ctr=[-172,22],W=0,H=0,k=1,rot=[172,-22],hits=[];const fig=wrap.closest('.fig');fig.id='mapfig';
+ const proj=d3.geoOrthographic().clipAngle(90).precision(.4),path=d3.geoPath(proj);
+ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+ function size(){const w=wrap.clientWidth;W=w;H=Math.round(Math.min(w,Math.max(360,innerHeight*.78)));const dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
+ const rOf=m=>Math.max(1.6,(m<5?2.2:m<6?2.2+(m-5)*2.6:4.8+(m-6)*4.2))*Math.sqrt(Math.min(k,3));
+ function vis(lon,lat){return d3.geoDistance([lon,lat],ctr)<1.52}
+ /* Live quakes: the USGS catalog, magnitude 4.5 and up, last 90 days, read in the browser. If it does not answer, the copy saved with the page stays, with its own date.
+    Labels follow a fixed rule, not a pick: the largest quakes of the last 7 days, magnitude 6 or more, up to four. */
+ function liveQuakes(){const t=new Date(Date.now()-90*864e5).toISOString().slice(0,19);
+  fetch('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minmagnitude=4.5&orderby=time&starttime='+t).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j.features||j.features.length<100)throw 0;
+   const now=Date.now(),fm=d=>new Date(d).toUTCString().replace(/^\w+, /,'').replace(/ \d{4} /,' ').replace(/:\d\d GMT/,' UTC');
+   const q=j.features.filter(f=>f.properties.mag!=null).map(f=>{const g=f.geometry.coordinates,p=f.properties,m=Math.round(p.mag*10)/10,row=[Math.round(g[0]*100)/100,Math.round(g[1]*100)/100,m,Math.round(g[2]||0),Math.round((now-p.time)/864e4)/1e1,fm(p.time)];if(m>=5.5)row.push(p.place||'');return row});
+   const reg=pl=>{pl=String(pl||'');const i=pl.lastIndexOf(' of ');return (i>=0?pl.slice(i+4):pl).replace(/^the /,'').replace(/ region$/,'')};
+   M.quakes=q;M.fetched=now;M.live=true;M.week=j.features.filter(f=>f.properties.mag>=6&&now-f.properties.time<=7*864e5).sort((a,b)=>b.properties.mag-a.properties.mag).slice(0,4).map(f=>({lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],label:'M'+f.properties.mag.toFixed(1)+' '+reg(f.properties.place)}));draw()}).catch(()=>{})}
+ /* Terrain: NASA's Blue Marble image is wrapped onto the sphere one pixel at a time. */
+ function raster(c,R){const s=fast?.38:Math.min(2,devicePixelRatio||1),w=Math.round(W*s),h=Math.round(H*s);if(!off)off=document.createElement('canvas');if(off.width!==w||off.height!==h){off.width=w;off.height=h}
+  const oc=off.getContext('2d'),im=oc.createImageData(w,h),d=im.data,T=tex.d,tw=tex.w,th=tex.h,L=tex.lut,inv=d3.geoRotation(rot).invert,rad=Math.PI/180;
+  const v=p=>{const g=inv(p),a=g[0]*rad,b=g[1]*rad;return[Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)]},g0=v([0,0]),g1=v([90,0]),g2=v([0,90]);
+  const cx=w/2,cy=h/2,Rs=R*s,y0=Math.max(0,Math.floor(cy-Rs)),y1=Math.min(h-1,Math.ceil(cy+Rs));
+  for(let py=y0;py<=y1;py++){const Y=-(py+.5-cy)/Rs,xx=1-Y*Y;if(xx<=0)continue;const hw=Math.sqrt(xx)*Rs,x0=Math.max(0,Math.ceil(cx-hw)),x1=Math.min(w-1,Math.floor(cx+hw));
+   for(let px=x0;px<=x1;px++){const X=(px+.5-cx)/Rs,zz=xx-X*X;if(zz<0)continue;const Z=Math.sqrt(zz),gx=Z*g0[0]+X*g1[0]+Y*g2[0],gy=Z*g0[1]+X*g1[1]+Y*g2[1],gz=Z*g0[2]+X*g1[2]+Y*g2[2];
+    let u=(Math.atan2(gy,gx)/6.283185307+.5)*tw|0,t=(.5-Math.asin(gz>1?1:gz<-1?-1:gz)/3.141592654)*th|0;if(u>=tw)u=tw-1;if(t>=th)t=th-1;const o=(t*tw+u)*4,i=(py*w+px)*4,sh=.5+.5*Math.pow(Z,.55);
+    d[i]=L[T[o]]*sh;d[i+1]=L[T[o+1]]*sh;d[i+2]=L[T[o+2]]*sh;d[i+3]=255}}
+  oc.putImageData(im,0,0);c.save();c.beginPath();c.arc(W/2,H/2,R-.4,0,6.2832);c.clip();c.imageSmoothingEnabled=true;c.drawImage(off,0,0,W,H);c.restore();
+  const gl=c.createRadialGradient(W/2,H/2,R*.985,W/2,H/2,R*1.06);gl.addColorStop(0,'rgba(120,180,255,.55)');gl.addColorStop(1,'rgba(120,180,255,0)');c.beginPath();c.arc(W/2,H/2,R*1.06,0,6.2832);c.arc(W/2,H/2,R-.4,0,6.2832,true);c.fillStyle=gl;c.fill()}
+ function draw(){if(!M||!land)return;const c=cv.getContext('2d');proj.rotate([rot[0],rot[1]]).translate([W/2,H/2]).scale(Math.min(W,H)/2*.97*k);path.context(c);
+  const ter=terrain&&!!tex,R=Math.min(W,H)/2*.97*k;ctr=proj.invert([W/2,H/2])||ctr;
+  const col=ter?{sea:'#0b1a33',land:'#000',coast:'rgba(255,255,255,.28)',fg:'#ffffff',muted:'#d5dde6',line:'rgba(255,255,255,.14)',panel:'#0b0d10',d:['#ffd92e','#ff8a1f','#ff4fa3']}:{sea:css('--sea'),land:css('--land'),coast:css('--coast'),fg:css('--fg'),muted:css('--muted'),line:css('--line'),panel:css('--panel'),d:[css('--s1'),css('--s2'),css('--s3')]};
+  c.clearRect(0,0,W,H);if(ter){c.fillStyle='#04060a';c.fillRect(0,0,W,H);raster(c,R)}else{c.beginPath();path({type:'Sphere'});c.fillStyle=col.sea;c.fill()}
+  c.beginPath();path(d3.geoGraticule10());c.strokeStyle=col.line;c.lineWidth=.6;c.stroke();
+  c.beginPath();path(land);if(!ter){c.fillStyle=col.land;c.fill()}c.strokeStyle=col.coast;c.lineWidth=ter?.5:.7;c.stroke();
+  if(showBox){c.setLineDash([3,3]);c.strokeStyle=col.muted;c.lineWidth=1;M.boxes.forEach(b=>{const e=b[4]<b[3]?b[4]+360:b[4],ring=[];for(let x=b[3];x<=e;x+=2)ring.push([x,b[1]]);ring.push([e,b[1]]);for(let x=e;x>=b[3];x-=2)ring.push([x,b[2]]);ring.push([b[3],b[2]],[b[3],b[1]]);c.beginPath();path({type:'LineString',coordinates:ring});c.stroke()});c.setLineDash([])}
+  if(showPl){[[3,[],1.1],[2,[1.5,3],1.5],[1,[5,3],1.6],[0,[],2.8]].forEach(s=>{c.beginPath();path({type:'MultiLineString',coordinates:M.pl[s[0]]});c.setLineDash(s[1]);if(ter){c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=s[2]+1.6;c.stroke()}c.strokeStyle=col.fg;c.globalAlpha=ter?(s[0]===0?.95:.8):(s[0]===0?.85:.6);c.lineWidth=s[2];c.stroke()});c.setLineDash([]);c.globalAlpha=1}
+  hits=[];const Q=M.quakes.filter(q=>q[4]<=days&&q[2]>=minMag&&vis(q[0],q[1])).sort((a,b)=>a[2]-b[2]);
+  Q.forEach(q=>{const p=proj([q[0],q[1]]);if(!p)return;const r=rOf(q[2]),cl=q[3]<70?0:q[3]<=300?1:2;c.beginPath();
+   if(cl===0)c.arc(p[0],p[1],r,0,6.2832);else if(cl===1){const a=r*1.25;c.moveTo(p[0],p[1]-a);c.lineTo(p[0]+a,p[1]);c.lineTo(p[0],p[1]+a);c.lineTo(p[0]-a,p[1]);c.closePath()}else{const a=r*1.35;c.moveTo(p[0],p[1]-a);c.lineTo(p[0]+a,p[1]+a*.85);c.lineTo(p[0]-a,p[1]+a*.85);c.closePath()}
+   c.fillStyle=col.d[cl];c.globalAlpha=q[2]>=6?.95:q[4]<=7?.85:.6;c.fill();c.globalAlpha=1;if(ter||q[2]>=5.5){c.strokeStyle=col.panel;c.lineWidth=ter&&q[2]<5.5?.8:1.2;c.stroke()}
+   hits.push({x:p[0],y:p[1],r:Math.max(r,7),html:`<b>M${q[2].toFixed(1)}</b> · ${q[5]}<br>${q[6]?q[6]+'<br>':''}Depth ${q[3]} km`})});
+  if(showGps){M.stations.forEach(s=>{if(!vis(s[1],s[2]))return;const p=proj([s[1],s[2]]);const L=Math.max(8,s[3]*.85*Math.sqrt(k)),h=s[4]*Math.PI/180;
+    const n=proj([s[1],s[2]+.5]),ang=Math.atan2(n[1]-p[1],n[0]-p[0])+h,x2=p[0]+L*Math.cos(ang),y2=p[1]+L*Math.sin(ang);
+    c.strokeStyle=col.panel;c.lineWidth=4.5;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(x2,y2);c.stroke();c.strokeStyle=col.fg;c.lineWidth=2;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(x2,y2);c.stroke();
+    c.beginPath();c.moveTo(x2+6*Math.cos(ang),y2+6*Math.sin(ang));c.lineTo(x2+5*Math.cos(ang+2.4),y2+5*Math.sin(ang+2.4));c.lineTo(x2+5*Math.cos(ang-2.4),y2+5*Math.sin(ang-2.4));c.closePath();c.fillStyle=col.fg;c.fill();
+    c.beginPath();c.arc(p[0],p[1],3,0,6.2832);c.fillStyle=col.fg;c.fill();c.strokeStyle=col.panel;c.lineWidth=1.5;c.stroke();
+    hits.push({x:p[0],y:p[1],r:9,html:`<b>GPS station ${s[0]}</b><br>${s[5]}<br>${s[3].toFixed(1)} mm a year`})})}
+  c.font='600 12px Inter, system-ui, sans-serif';c.textBaseline='middle';M.week.forEach((w,i)=>{if(!vis(w.lon,w.lat))return;const p=proj([w.lon,w.lat]);const dx=i===0?14:-14,dy=i===2?20:-18,tw=c.measureText(w.label).width;let x=dx<0?p[0]+dx-tw:p[0]+dx;x=Math.max(6,Math.min(W-tw-6,x));const y=p[1]+dy;
+    c.strokeStyle=col.fg;c.lineWidth=1;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(Math.max(x,Math.min(x+tw,p[0])),y+(dy<0?9:-9));c.stroke();c.fillStyle=col.panel;c.globalAlpha=.9;c.fillRect(x-4,y-9,tw+8,18);c.globalAlpha=1;c.fillStyle=col.fg;c.fillText(w.label,x,y)});
+  cap.textContent=`Showing ${Q.length} of ${M.quakes.filter(q=>q[4]<=days&&q[2]>=minMag).length} quakes of magnitude ${minMag}+ from the last ${days} days (the rest are on the far side). ${M.live?'Live from the USGS catalog, read':'Saved copy of the catalog, pulled'} ${new Date(M.fetched).toUTCString().replace(/^\w+, /,'').replace(':00 GMT',' UTC').replace(/:\d\d GMT/,' UTC')}.`}
+ let raf=0;const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+ const pts=new Map();let pinch=0,moved=false;
+ function local(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+ function hover(e){const m=local(e);let best=null,bd=1e9;for(let i=hits.length-1;i>=0;i--){const h=hits[i],d=Math.hypot(h.x-m[0],h.y-m[1]);if(d<=h.r+3&&d<bd){bd=d;best=h}}if(best)tip.show(best.html,best.x,best.y-best.r);else tip.hide()}
+ wrap.addEventListener('pointerdown',e=>{if(e.target.closest('.zoom'))return;wrap.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;wrap.classList.add('drag');if(pts.size===2){const a=[...pts.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+ wrap.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)){if(e.pointerType==='mouse')hover(e);return}const o=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pinch){k=Math.max(.8,Math.min(8,k*d/pinch))}pinch=d;moved=true;tip.hide();redraw();return}
+  const dx=e.clientX-o[0],dy=e.clientY-o[1];if(Math.abs(dx)+Math.abs(dy)>0){moved=moved||Math.abs(dx)+Math.abs(dy)>2;const f=75/(Math.min(W,H)/2*k);const up2=Math.cos(rot[1]*Math.PI/180)<0?-1:1;rot=[rot[0]+dx*f*up2,rot[1]-dy*f];fast=true;tip.hide();redraw()}});
+ const up=e=>{if(pts.has(e.pointerId)){pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!pts.size){wrap.classList.remove('drag');if(fast&&!spin){fast=false;redraw()}if(!moved)hover(e)}}};wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);wrap.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!pts.size)tip.hide()});
+ wrap.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&Math.abs(e.deltaY)<40)return;e.preventDefault();k=Math.max(.8,Math.min(8,k*(e.deltaY<0?1.15:.87)));redraw()},{passive:false});
+ document.getElementById('zIn').onclick=()=>{k=Math.min(8,k*1.4);redraw()};document.getElementById('zOut').onclick=()=>{k=Math.max(.8,k/1.4);redraw()};document.getElementById('zHome').onclick=()=>{k=1;rot=[172,-22];redraw()};
+ const sb=document.getElementById('zSpin');let last=0;function tick(t){if(!spin)return;if(!pts.size){const dt=last?Math.min(80,t-last):16;rot=[rot[0]+dt*.012*(Math.cos(rot[1]*Math.PI/180)<0?-1:1),rot[1]];draw()}last=t;requestAnimationFrame(tick)}
+ sb.onclick=()=>{spin=!spin;sb.setAttribute('aria-pressed',spin);fast=spin;last=0;tip.hide();if(spin)requestAnimationFrame(tick);else redraw()};
+ function seg(id,fn){const g=document.getElementById(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(+b.dataset.v);tip.hide();redraw()})}
+ seg('cDays',v=>days=v);seg('cMag',v=>minMag=v);
+ [['cPl',v=>showPl=v],['cGps',v=>showGps=v],['cBox',v=>showBox=v],['cTer',v=>{terrain=v;fig.classList.toggle('ter',v&&!!tex)}]].forEach(a=>document.getElementById(a[0]).addEventListener('change',e=>{a[1](e.target.checked);redraw()}));
+ addEventListener('resize',()=>{size();redraw()});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ size();
+ Promise.all([fetch('map-data.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('land-50m.json').then(r=>{if(!r.ok)throw 0;return r.json()})]).then(a=>{M=a[0];M.pl=[[],[],[],[]];M.plates.forEach(p=>M.pl[p[4]].push([[p[0],p[1]],[p[2],p[3]]]));land=topojson.feature(a[1],a[1].objects.land);draw();liveQuakes();
+  const img=new Image();img.onload=()=>{try{const t=document.createElement('canvas');t.width=img.naturalWidth;t.height=img.naturalHeight;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);const lut=new Uint8Array(256);for(let i=0;i<256;i++)lut[i]=Math.min(255,Math.round(255*Math.pow(i/255,.72)*1.04));tex={d:x.getImageData(0,0,t.width,t.height).data,w:t.width,h:t.height,lut};fig.classList.toggle('ter',terrain);draw()}catch(e){fig.classList.remove('ter')}};img.onerror=()=>fig.classList.remove('ter');img.src='earth.jpg'}).catch(()=>{cap.textContent='The map data did not load. The charts and tables below do not depend on it.'});
+})();
+</script>
