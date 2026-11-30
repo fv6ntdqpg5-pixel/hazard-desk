@@ -241,6 +241,8 @@ draw();let rw=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-r
  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
  function size(){const w=wrap.clientWidth;W=w;H=Math.round(Math.min(w,Math.max(360,innerHeight*.78)));const dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
  const rOf=m=>Math.max(1.6,(m<5?2.2:m<6?2.2+(m-5)*2.6:4.8+(m-6)*4.2))*Math.sqrt(Math.min(k,3));
+ /* Phones get the 2048-pixel picture: the 4096 one used enough memory to close the tab on an iPhone (Nov 30, 2026). */
+ const SMALL=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(screen.width,screen.height)<800;
  function vis(lon,lat){return d3.geoDistance([lon,lat],ctr)<1.52}
  /* Live quakes: the USGS catalog, magnitude 4.5 and up, last 90 days, read in the browser. If it does not answer, the copy saved with the page stays, with its own date.
     Labels follow a fixed rule, not a pick: the largest quakes of the last 7 days, magnitude 6 or more, up to four. */
@@ -251,8 +253,8 @@ draw();let rw=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-r
    const reg=pl=>{pl=String(pl||'');const i=pl.lastIndexOf(' of ');return (i>=0?pl.slice(i+4):pl).replace(/^the /,'').replace(/ region$/,'')};
    M.quakes=q;M.fetched=now;M.live=true;M.week=j.features.filter(f=>f.properties.mag>=6&&now-f.properties.time<=7*864e5).sort((a,b)=>b.properties.mag-a.properties.mag).slice(0,4).map(f=>({lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],label:'M'+f.properties.mag.toFixed(1)+' '+reg(f.properties.place)}));draw()}).catch(()=>{})}
  /* Terrain: NASA's Blue Marble image is wrapped onto the sphere one pixel at a time. */
- function raster(c,R){const s=fast?.38:Math.min(2,devicePixelRatio||1),w=Math.round(W*s),h=Math.round(H*s);if(!off)off=document.createElement('canvas');if(off.width!==w||off.height!==h){off.width=w;off.height=h}
-  const oc=off.getContext('2d'),im=oc.createImageData(w,h),d=im.data,T=tex.d,tw=tex.w,th=tex.h,L=tex.lut,inv=d3.geoRotation(rot).invert,rad=Math.PI/180;
+ function raster(c,R){const s=fast?.38:Math.min(SMALL?1.5:2,devicePixelRatio||1),w=Math.round(W*s),h=Math.round(H*s);if(!off)off=document.createElement('canvas');if(off.width!==w||off.height!==h){off.width=w;off.height=h}
+  const oc=off.getContext('2d');if(!off._im||off._im.width!==w||off._im.height!==h)off._im=oc.createImageData(w,h);const im=off._im,d=im.data,T=tex.d,tw=tex.w,th=tex.h,L=tex.lut,inv=d3.geoRotation(rot).invert,rad=Math.PI/180;
   const v=p=>{const g=inv(p),a=g[0]*rad,b=g[1]*rad;return[Math.cos(b)*Math.cos(a),Math.cos(b)*Math.sin(a),Math.sin(b)]},g0=v([0,0]),g1=v([90,0]),g2=v([0,90]);
   const cx=w/2,cy=h/2,Rs=R*s,y0=Math.max(0,Math.floor(cy-Rs)),y1=Math.min(h-1,Math.ceil(cy+Rs));
   for(let py=y0;py<=y1;py++){const Y=-(py+.5-cy)/Rs,xx=1-Y*Y;if(xx<=0)continue;const hw=Math.sqrt(xx)*Rs,x0=Math.max(0,Math.ceil(cx-hw)),x1=Math.min(w-1,Math.floor(cx+hw));
@@ -302,7 +304,7 @@ draw();let rw=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-r
  addEventListener('resize',()=>{size();redraw()});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  size();
  Promise.all([fetch('/quakes/map-data.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('/quakes/land-50m.json').then(r=>{if(!r.ok)throw 0;return r.json()})]).then(a=>{M=a[0];M.pl=[[],[],[],[]];M.plates.forEach(p=>M.pl[p[4]].push([[p[0],p[1]],[p[2],p[3]]]));land=topojson.feature(a[1],a[1].objects.land);draw();liveQuakes();
-  const img=new Image();img.onload=()=>{try{const t=document.createElement('canvas');t.width=img.naturalWidth;t.height=img.naturalHeight;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);const lut=new Uint8Array(256);for(let i=0;i<256;i++)lut[i]=Math.min(255,Math.round(255*Math.pow(i/255,.72)*1.04));tex={d:x.getImageData(0,0,t.width,t.height).data,w:t.width,h:t.height,lut};fig.classList.toggle('ter',terrain);draw()}catch(e){fig.classList.remove('ter')}};img.onerror=()=>fig.classList.remove('ter');img.src='/quakes/earth.jpg'}).catch(()=>{cap.textContent='The map data did not load. The charts and tables below do not depend on it.'});
+  const img=new Image();img.onload=()=>{try{const t=document.createElement('canvas');t.width=img.naturalWidth;t.height=img.naturalHeight;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);const lut=new Uint8Array(256);for(let i=0;i<256;i++)lut[i]=Math.min(255,Math.round(255*Math.pow(i/255,.72)*1.04));tex={d:x.getImageData(0,0,t.width,t.height).data,w:t.width,h:t.height,lut};t.width=t.height=0;fig.classList.toggle('ter',terrain);draw()}catch(e){fig.classList.remove('ter')}};img.onerror=()=>fig.classList.remove('ter');img.src=SMALL?'/quakes/earth-2k.jpg':'/quakes/earth.jpg'}).catch(()=>{cap.textContent='The map data did not load. The charts and tables below do not depend on it.'});
 })();
 </script>
 </body></html>

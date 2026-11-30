@@ -7,7 +7,7 @@ def rep(a, b):
     assert s.count(a) == 1, a; s = s.replace(a, b)
 rep("<title>Pacific Rim Quake Check</title>", '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Earthquake Globe · Weather Desk</title>\n<meta name="description" content="Every earthquake of magnitude 4.5 or larger in the last 90 days on a globe you can turn, with plate boundaries and GPS ground motion. Live from the USGS.">')
 rep('<meta name="claude:viewport-fit-sides" content="cover">\n', '')
-rep("fetch('map-data.json')", "fetch('/quakes/map-data.json')"); rep("fetch('land-50m.json')", "fetch('/quakes/land-50m.json')"); rep("img.src='earth.jpg'", "img.src='/quakes/earth.jpg'")
+rep("fetch('map-data.json')", "fetch('/quakes/map-data.json')"); rep("fetch('land-50m.json')", "fetch('/quakes/land-50m.json')"); rep("img.src=SMALL?'earth-2k.jpg':'earth.jpg'", "img.src=SMALL?'/quakes/earth-2k.jpg':'/quakes/earth.jpg'")
 # Globe first: a short page header, then the map, then the dated report as its own part.
 h0 = s.index('<header>'); h1 = s.index('</header>') + len('</header>')
 m0 = s.index('<section>', h1); m1 = s.index('</section>', m0) + len('</section>')
@@ -21,5 +21,5 @@ THEME = r"""<script>/* the light or dark look chosen on the Weather Desk carries
 rep('\n<main>\n', '\n' + THEME + '\n</head><body>\n<main>\n')
 s = s.rstrip() + '\n</body></html>\n'
 open(os.path.join(dst, 'index.html'), 'w', encoding='utf-8').write(s)
-for f in ('map-data.json', 'land-50m.json', 'earth.jpg'): shutil.copy(os.path.join('out', f), os.path.join(dst, f))
+for f in ('map-data.json', 'land-50m.json', 'earth.jpg', 'earth-2k.jpg'): shutil.copy(os.path.join('out', f), os.path.join(dst, f))
 print('wrote', dst, len(s))
