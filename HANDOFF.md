@@ -18,6 +18,7 @@ list is how they stay out of each other's way. Rules, agreed with Randy on Nov 1
 - **Every change goes on a preview first and goes live only on Randy's "Go".** One agent at a time on this site.
 
 In flight now:
+- **Earthquake globe memory fix (phones):** branch `quake-globe-memory`, Claude (app), Nov 30, 2026. Preview, awaiting Randy's Go.
 - **Research branch `probe-nws`:** never merge; Randy may delete it in GitHub.
 
 ---
@@ -444,3 +445,6 @@ Randy, Nov 30, 2026, after the Pacific Rim Quake Check globe got NASA terrain: "
 - **Button:** `.qglobe` card under the View row, plus a "globe →" link on the world quake list.
 - **Rebuild the page:** the report's code is in `tools/quakes/` (fetch.py, analyze.py, gps.py, mapdata.py, build.py, template.html, build_desk.py). It expects the working folder layout data/, out/ of the original report; build_desk.py writes `quakes/`.
 - **Not verified:** spin smoothness on a real phone (about 9 to 10 frames a second in the cloud workspace, which has no graphics chip); terrain on Randy's phone.
+
+## 4o. Earthquake globe memory fix for phones (PREVIEW Nov 30, 2026, branch `quake-globe-memory`)
+Randy reported the Outbreak Desk closing when he swiped after its terrain went live ("The outbreak desk keeps closing the site when I swipe on it"); `/quakes/` loads its picture the same way (4096 picture, its canvas and pixel copy, about 67 MB, plus a new frame buffer each redraw). Same fix: phones load `quakes/earth-2k.jpg`, the loading canvas is released, one frame buffer is reused (`off._im`; not `off.id`, which is the canvas element's own id), phone detail capped at 1.5x. The Weather Desk map itself uses NASA tiles and was not affected.
