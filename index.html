@@ -177,6 +177,8 @@ button{font:inherit;color:inherit}
   .mapcol{position:sticky;top:calc(env(safe-area-inset-top,0px) + 10px)}}
 .mapcol{display:flex;flex-direction:column;gap:10px;min-width:0}
 .bar-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qglobe{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);background:var(--panel-2);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;font-family:var(--font-body)}
+.qglobe:hover{border-color:var(--ink)}.qglobe .qg{font-size:26px;line-height:1}.qglobe span:nth-child(2){flex:1;min-width:0}.qglobe b{display:block;font-size:15px}.qglobe small{display:block;font-size:12.5px;color:var(--muted);line-height:1.35;margin-top:2px}
 .chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--rule);background:var(--panel);border-radius:999px;padding:4px 11px 4px 8px;font-size:13.5px;cursor:pointer;user-select:none;line-height:1.3}
 .chip .sw{width:11px;height:11px;border-radius:3px;background:var(--muted);flex:none}
 .chip[aria-pressed="false"]{background:transparent;color:var(--muted)}
@@ -341,6 +343,7 @@ if(C.btn){var p=document.querySelector('.rbby,.credit');if(p){var b=document.cre
         <span class="lbl">View</span>
         <div class="seg" id="views" role="group" aria-label="Map view"></div>
       </div>
+      <a class="qglobe" href="/quakes/"><span class="qg" aria-hidden="true">&#127760;</span><span><b>Earthquake globe</b><small>Every quake of magnitude 4.5+ in the last 90 days, on the plate boundaries, with GPS ground motion. Spin it.</small></span><span aria-hidden="true">&rarr;</span></a>
       <details class="fold" id="layFold">
         <summary>Layers and outlook day <span id="layN"></span></summary>
         <div class="bar-row" id="layers" role="group" aria-label="Map layers"></div>
@@ -373,6 +376,7 @@ if(C.btn){var p=document.querySelector('.rbby,.credit');if(p){var b=document.cre
   <footer>
     <div class="feeds" id="feeds"></div>
     <p><b>Sources, United States and North America.</b> Local alerts, current conditions and the hourly and 7-day forecast for your spot: the National Weather Service, read by your browser from api.weather.gov. NOAA National Hurricane Center and Central Pacific Hurricane Center (storms, forecast cones, tropical outlooks), NWS (warnings and watches), Storm Prediction Center (severe storm, tornado and fire weather outlooks), NOAA MRMS radar, Iowa Environmental Mesonet (storm reports), Weather Prediction Center (excessive rainfall and heavy snow outlooks), USGS Earthquake Hazards Program, and the USGS volcano observatories. For a spot in Canada: the city forecast, current conditions and alerts from <a href="https://weather.gc.ca/" target="_blank" rel="noopener">Environment and Climate Change Canada</a>, read by your browser from api.weather.gc.ca (Contains information licensed under the Data Server End-use Licence of Environment and Climate Change Canada). Canadian and Mexican warnings are not drawn on the map.</p>
+    <p><b>Terrain.</b> The map&rsquo;s land and sea floor are NASA&rsquo;s Blue Marble picture with shaded relief and ocean-floor depth, served as map tiles by <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" rel="noopener" target="_blank">NASA GIBS</a> (public domain). It is a picture for orientation, not elevation data, and it blurs when zoomed in close. Turn it off under Layers for the plain map.</p>
     <p><b>Sources, world.</b> Tropical storms outside the Hurricane Center's area, floods and volcano alerts: <a href="https://www.gdacs.org/" rel="noopener" target="_blank">GDACS</a>, the Global Disaster Alert and Coordination System of the United Nations and the European Commission, with storm tracks from the national and joint warning centers. Erupting volcanoes: the Smithsonian Institution's <a href="https://volcano.si.edu/" rel="noopener" target="_blank">Global Volcanism Program</a>. Earthquakes outside North America: <a href="https://earthquake.usgs.gov/" rel="noopener" target="_blank">USGS</a>, magnitude 4.5 and up. Tsunami messages: NOAA's <a href="https://www.tsunami.gov/" rel="noopener" target="_blank">tsunami warning centers</a>. Sea temperature: NASA <a href="https://earthdata.nasa.gov/gibs" rel="noopener" target="_blank">GIBS</a>, MUR daily analysis from JPL. Wildfires: the EU <a href="https://gwis.jrc.ec.europa.eu/" rel="noopener" target="_blank">Global Wildfire Information System</a> via GDACS. Space weather and aurora: NOAA <a href="https://www.swpc.noaa.gov/" rel="noopener" target="_blank">Space Weather Prediction Center</a>. Caldera status: USGS, <a href="https://www.geonet.org.nz/" rel="noopener" target="_blank">GeoNet</a> (New Zealand), <a href="https://www.ingv.it/" rel="noopener" target="_blank">INGV</a> (Italy) and the Smithsonian. Local forecast outside the United States and Canada: a computer model, <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0), not an agency forecast. Town names for "Your spot" are from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0).</p>
     <p>A web page only helps while it is open. Keep Wireless Emergency Alerts turned on in your phone and have a second way to get warnings, such as a NOAA Weather Radio. The NWS feed itself can run a minute or two behind a new warning.</p>
     <p><b>Not an official warning service.</b> This is an independent summary. For decisions about life and property, follow your local National Weather Service office at <a href="https://www.weather.gov/" target="_blank" rel="noopener">weather.gov</a>, the National Hurricane Center at <a href="https://www.nhc.noaa.gov/" target="_blank" rel="noopener">nhc.noaa.gov</a>, and local emergency officials. A tsunami message from NOAA's centers is advice to national authorities outside the United States; each country decides its own warnings. Storm wind zones outside the Hurricane Center's area are GDACS estimates, not official forecast cones.</p>
@@ -451,8 +455,8 @@ var DESKS = [
  {id:'world',name:'World',view:'world',box:[-180,180,-60,80],cities:[]},
  {id:'space',name:'Space & supervolcanoes',view:'world',box:[-180,180,-60,80],cities:[]}
 ];
-var LAYERS = [['radar','Radar','#3FA060'],['storms','Hurricanes','#E4572E'],['wwa','Warnings','#C71585'],['torn','Tornado risk','#2E9E3A'],['spc','Severe storms','#F2D04B'],['ero','Flooding rain','#3F8FD9'],['fire','Fire weather','#F2A65A'],['quakes','Earthquakes','#B5523B'],['volc','Volcanoes','#F08A24'],['tsu','Tsunami','#1D4FA3'],['fires','Wildfires','#D9480F'],['floods','Major floods','#2C6FBB'],['cal','Giant calderas','#6A3FB5'],['aurora','Aurora','#2BB85A']];
-var on = {radar:true,torn:true,storms:true,wwa:true,spc:true,ero:true,fire:true,quakes:true,volc:true,tsu:true,fires:true,floods:true,cal:true,aurora:false};
+var LAYERS = [['terrain','Terrain','#5E8B4A'],['radar','Radar','#3FA060'],['storms','Hurricanes','#E4572E'],['wwa','Warnings','#C71585'],['torn','Tornado risk','#2E9E3A'],['spc','Severe storms','#F2D04B'],['ero','Flooding rain','#3F8FD9'],['fire','Fire weather','#F2A65A'],['quakes','Earthquakes','#B5523B'],['volc','Volcanoes','#F08A24'],['tsu','Tsunami','#1D4FA3'],['fires','Wildfires','#D9480F'],['floods','Major floods','#2C6FBB'],['cal','Giant calderas','#6A3FB5'],['aurora','Aurora','#2BB85A']];
+var on = {terrain:true,radar:true,torn:true,storms:true,wwa:true,spc:true,ero:true,fire:true,quakes:true,volc:true,tsu:true,fires:true,floods:true,cal:true,aurora:false};
 var WD=null, WQ=null, wok={world:false,quakes:false}, sst='off'; // world feeds: /api/world and the USGS M4.5+ week
 var day = 1, deskId = 'gulf', spot = null, spotPick = false, spotEdit = false, spotMsg = '';
 try{var sv=JSON.parse(localStorage.getItem('hazdesk')||'{}');if(sv.on)for(var k in on)if(k in sv.on)on[k]=!!sv.on[k];if(sv.desk)deskId=sv.desk;if(sv.sst==='temp'||sv.sst==='anom')sst=sv.sst;if(sv.spot&&isFinite(sv.spot.lat)&&isFinite(sv.spot.lon))spot={lat:+sv.spot.lat,lon:+sv.spot.lon,name:String(sv.spot.name||''),cc:String(sv.spot.cc||'')}}catch(e){}
@@ -556,12 +560,14 @@ function draw(){
   var vkey=view.cx.toFixed(4)+','+view.cy.toFixed(4)+','+view.k.toFixed(1)+','+W;if(vkey!==radar.key){radar.key=vkey;radar.moved=performance.now()}
   if(!anim)view.cx=nearX(view.cx,0);view.cy=Math.max(-YMAX,Math.min(YMAX,view.cy));
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=css.water;ctx.fillRect(0,0,W,H);ctx.lineJoin='round';
-  copies(-1.45,4.95,function(){ctx.fillStyle=css.land;ctx.fill(base.world)});
-  copies(-3.9,3.9,function(){ctx.fillStyle=css.land;ctx.fill(base.land);ctx.fillStyle=css.water;ctx.fill(base.lakes)});
+  var ter=drawTerrain();
+  if(!ter){copies(-1.45,4.95,function(){ctx.fillStyle=css.land;ctx.fill(base.world)});
+  copies(-3.9,3.9,function(){ctx.fillStyle=css.land;ctx.fill(base.land);ctx.fillStyle=css.water;ctx.fill(base.lakes)})}
   drawSST();drawRadar();ctx.lineJoin='round';
-  copies(-1.45,4.95,function(){ctx.strokeStyle=css['land-edge'];ctx.globalAlpha=.6;ctx.lineWidth=0.6*px;ctx.stroke(base.world);ctx.globalAlpha=1});
-  copies(-3.9,3.9,function(){ctx.strokeStyle=css.state;ctx.lineWidth=0.8*px;ctx.stroke(base.states);
-    ctx.strokeStyle=css['land-edge'];ctx.lineWidth=0.9*px;ctx.stroke(base.land);ctx.lineWidth=0.6*px;ctx.stroke(base.lakes)});
+  var TL=ter&&document.documentElement.getAttribute('data-theme')!=='light';TLT=ter&&!TL;
+  copies(-1.45,4.95,function(){ctx.strokeStyle=ter?'rgba(235,240,245,.45)':css['land-edge'];ctx.globalAlpha=ter?1:.6;ctx.lineWidth=0.6*px;ctx.stroke(base.world);ctx.globalAlpha=1});
+  copies(-3.9,3.9,function(){ctx.strokeStyle=ter?'rgba(235,240,245,.42)':css.state;ctx.lineWidth=0.8*px;ctx.stroke(base.states);
+    ctx.strokeStyle=ter?'rgba(235,240,245,.55)':css['land-edge'];ctx.lineWidth=0.9*px;ctx.stroke(base.land);if(!ter){ctx.lineWidth=0.6*px;ctx.stroke(base.lakes)}});
   var n=now();hitPts=[];
   copies(-3.9,3.9,function(){
   // outlooks for the selected day
@@ -597,7 +603,7 @@ function draw(){
     ctx.font='600 15px "Barlow Condensed","Arial Narrow",sans-serif';label(s.name.toUpperCase()+'  '+catShort(s.wind),c[0]+15,c[1]+14,css.ink);
     hitPts.push({x:c[0],y:c[1],r:16,type:'storm',s:s})});
   // labels
-  ctx.textAlign='center';ctx.fillStyle=css['map-label'];
+  ctx.textAlign='center';ctx.fillStyle=TLT?'rgba(238,242,245,.8)':css['map-label'];
   ctx.font='600 '+Math.min(17,11+z*2)+'px "Barlow Condensed","Arial Narrow",sans-serif';
   if(z>=0.62)[['PACIFIC OCEAN',-140,30],['ATLANTIC OCEAN',-58,31],['GULF',-90.5,25],['CARIBBEAN SEA',-75,15],['HUDSON BAY',-85.5,59.5],['GULF OF ALASKA',-146,56]].forEach(function(l){var p=sx(proj(l[1],l[2]));spaced(l[0],p[0],p[1],2.2)});
   if(z<3.2&&z>=0.62){ctx.font='700 '+Math.min(20,12+z*2.5)+'px "Barlow Condensed","Arial Narrow",sans-serif';ctx.globalAlpha=.7;[['UNITED STATES',-100.5,43.3],['CANADA',-105,57],['MEXICO',-102.5,23.5]].forEach(function(l){var p=sx(proj(l[1],l[2]));spaced(l[0],p[0],p[1],3)});ctx.globalAlpha=1}
@@ -735,7 +741,7 @@ function worldDeskHtml(){var Wd=WD||{},h='',sec=function(t,body){return '<sectio
   var ts=(Wd.tsunami||[]).filter(function(m){return m.ok&&m.title});
   h+=sec('Tsunami messages',ts.length?ts.map(function(m,i){var tt=utc(m.updated);return wli('tsu',m,i,esc(m.level||'Message')+(m.region?' · '+esc(m.region):''),esc(m.center)+' · '+(tt?ago(tt):'')+(tsuActive(m)?' · <b>active</b>':m.final?' · final, no threat':''))}).join(''):'<li class="empty">Tsunami feeds not reachable right now.</li>');
   var qs=(WQ||[]).slice().sort(function(a,b){return b.m-a.m}).slice(0,10);
-  h+=sec('Strongest earthquakes in the world, past 7 days',WQ==null?'<li class="empty">Earthquake feed not reachable right now.</li>':qs.map(function(q,i){return wli('quake',q,i,'M'+q.m.toFixed(1)+' · '+esc(q.place),ago(q.t)+(q.alert?' · USGS impact alert '+esc(q.alert):'')+(q.tsu?' · tsunami flag':''))}).join(''));
+  h+=sec('Strongest earthquakes in the world, past 7 days <a class="go" href="/quakes/" style="font-size:.8em;margin-left:6px">globe &rarr;</a>',WQ==null?'<li class="empty">Earthquake feed not reachable right now.</li>':qs.map(function(q,i){return wli('quake',q,i,'M'+q.m.toFixed(1)+' · '+esc(q.place),ago(q.t)+(q.alert?' · USGS impact alert '+esc(q.alert):'')+(q.tsu?' · tsunami flag':''))}).join(''));
   var vv=[];(Wd.gdacsVolc||[]).forEach(function(v,i){vv.push(wli('gvolc',v,i,'<span class="al '+esc(v.alert)+'">'+esc(v.alert)+'</span> '+esc(v.title),esc(v.countries)))});
   (Wd.usVolc||[]).filter(function(v){return v.color==='ORANGE'||v.color==='RED'}).forEach(function(v,i){vv.push(wli('usvolc',v,i,esc(v.name),'USGS '+esc(v.alert)+' / '+esc(v.color)))});
   if(Wd.eruptions)vv.push('<li><small>'+Wd.eruptions.length+' eruptions listed as continuing by the Smithsonian Global Volcanism Program are marked on the map. Tap a triangle for details.</small></li>');
@@ -767,11 +773,27 @@ function sstLoad(){clearTimeout(sstTimer);if(sst==='off'||!W){sstParts=[];return
     segs.forEach(function(g){var pw=Math.max(64,Math.min(1400,Math.round(W*Math.min(dpr,1.5)*(g.e-g.w)/(e-w)))),ph=Math.min(1000,Math.max(64,Math.round(pw*(nn-ss)/(g.e-g.w)))),img=new Image();img.crossOrigin='anonymous';
       img.onload=function(){got.push({img:img,w:g.w,e:g.e,n:nn,s:ss});done()};img.onerror=done;
       img.src='https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?'+new URLSearchParams({SERVICE:'WMS',REQUEST:'GetMap',VERSION:'1.1.1',LAYERS:SSTL[mode],SRS:'EPSG:4326',BBOX:[g.lw,ss,g.le,nn].map(function(v){return v.toFixed(3)}).join(','),WIDTH:pw,HEIGHT:ph,FORMAT:'image/png',TRANSPARENT:'TRUE',TIME:isoDay(dayN)})})},300)}
+/* Terrain: NASA's Blue Marble (shaded relief and ocean floor), as map tiles from NASA GIBS in the same Mercator the map
+   uses. It is a picture, not elevation data. Tiles stop at level 8 (about 600 m a pixel); closer in they are enlarged. */
+var TER={c:{},n:0,url:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/'};
+function terTile(z,r,c){var k=z+'/'+r+'/'+c,t=TER.c[k];if(t)return t;if(TER.n>600){for(var q in TER.c)if(TER.c[q].z>2){delete TER.c[q];TER.n--}}
+  var im=new Image();im.crossOrigin='anonymous';t=TER.c[k]={im:im,ok:false,z:z};TER.n++;im.onload=function(){t.ok=true;dirty=true};im.onerror=function(){t.bad=true};im.src=TER.url+k+'.jpeg';return t}
+for(var tr=0;tr<4;tr++)for(var tc=0;tc<4;tc++)terTile(2,tr,tc);
+function drawTerrain(){if(!on.terrain)return false;var z=Math.max(2,Math.min(8,Math.ceil(Math.log(view.k*TAU*dpr/256)/Math.LN2))),n=1<<z,tw=TAU/n,base=(-180-LON0)*D2R,
+  xL=view.cx-W/2/view.k,xR=view.cx+W/2/view.k,r0=Math.max(0,Math.floor((view.cy-H/2/view.k+Math.PI)/tw)),r1=Math.min(n-1,Math.floor((view.cy+H/2/view.k+Math.PI)/tw)),any=false;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=true;
+  for(var i=Math.floor((xL-base)/tw);i<=Math.floor((xR-base)/tw);i++){var c=((i%n)+n)%n,sx0=(base+i*tw-view.cx)*view.k+W/2,sz=tw*view.k;
+    for(var r=r0;r<=r1;r++){var sy0=(-Math.PI+r*tw-view.cy)*view.k+H/2,t=terTile(z,r,c);
+      if(t.ok){ctx.drawImage(t.im,sx0,sy0,sz+.5,sz+.5);any=true;continue}
+      for(var up=1;up<=z-2;up++){var pz=z-up,pr=r>>up,pc=c>>up,pt=TER.c[pz+'/'+pr+'/'+pc];if(pt&&pt.ok){var f=1<<up,s=256/f;ctx.drawImage(pt.im,(c-(pc<<up))*s,(r-(pr<<up))*s,s,s,sx0,sy0,sz+.5,sz+.5);any=true;break}}}}
+  if(any){ctx.fillStyle=document.documentElement.getAttribute('data-theme')==='light'?'rgba(255,255,255,.06)':'rgba(6,10,16,.34)';ctx.fillRect(0,0,W,H)}
+  return any}
 function drawSST(){if(sst==='off'||!sstParts.length)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=.85;
   sstParts.forEach(function(g){var ih=g.img.naturalHeight,iw=g.img.naturalWidth,N=Math.min(ih,160),xc=nearX(((g.w+g.e)/2-LON0)*D2R,view.cx),hw=(g.e-g.w)/2*D2R,x0=(xc-hw-view.cx)*view.k+W/2,x1=(xc+hw-view.cx)*view.k+W/2;
     for(var i=0;i<N;i++){var y0=(proj(0,g.n-(g.n-g.s)*i/N)[1]-view.cy)*view.k+H/2,y1=(proj(0,g.n-(g.n-g.s)*(i+1)/N)[1]-view.cy)*view.k+H/2;ctx.drawImage(g.img,0,ih*i/N,iw,ih/N,x0,y0,x1-x0,y1-y0+0.6)}});ctx.globalAlpha=1}
 
-function label(s,x,y,col){ctx.lineWidth=3;ctx.strokeStyle=css.land;ctx.globalAlpha=.85;ctx.strokeText(s,x,y);ctx.globalAlpha=1;ctx.fillStyle=col;ctx.fillText(s,x,y)}
+var TLT=false; // terrain under the light look: the picture is dark, so map labels switch to light text on a dark edge
+function label(s,x,y,col){if(TLT&&(col===css.ink||col===css['map-label']))col='#EEF2F5';ctx.lineWidth=3;ctx.strokeStyle=TLT?'#10161D':css.land;ctx.globalAlpha=.85;ctx.strokeText(s,x,y);ctx.globalAlpha=1;ctx.fillStyle=col;ctx.fillText(s,x,y)}
 function spaced(s,x,y,sp){var w=0,i;for(i=0;i<s.length;i++)w+=ctx.measureText(s[i]).width+sp;var cx=x-w/2;ctx.textAlign='left';for(i=0;i<s.length;i++){ctx.fillText(s[i],cx,y);cx+=ctx.measureText(s[i]).width+sp}ctx.textAlign='center'}
 function frame(tn){if(anim)anim(tn);if(dirty||(!noMotion&&on.tsu&&WD&&WD.tsunami&&WD.tsunami.some(tsuActive))){dirty=false;draw()}if(radar.moved&&!anim&&performance.now()-radar.moved>700){radar.moved=0;loadRadar();if(rl.on)rlLoad();sstLoad()}requestAnimationFrame(frame)}
 
