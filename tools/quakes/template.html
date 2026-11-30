@@ -48,9 +48,16 @@ svg text.v{fill:var(--fg)}
 .seg button:last-child{border-right:0}
 .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .ctl label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
-.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.zoom button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--fg);font:600 1.1rem var(--body);text-align:center;line-height:34px}
-.zoom button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);z-index:3}
+/* the same button stack as the Weather Desk and Outbreak Desk maps: + - reset, the map's own extras, terrain, full screen (Randy, Nov 30, 2026: "want to keep continuity across controls in the sites") */
+.zoom button{all:unset;box-sizing:border-box;cursor:pointer;width:40px;height:38px;color:var(--fg);font:600 18px/38px var(--body);text-align:center;border-bottom:1px solid var(--line)}
+.zoom button:last-child{border-bottom:0}.zoom button.lbl{font-size:12px;font-weight:700;letter-spacing:.06em}.zoom button.grp{border-top:2px solid var(--line)}
+.zoom button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}.zoom button:focus-visible{outline:2px solid var(--s1);outline-offset:-2px}
+.fullclose{display:none}
+#map.full{position:fixed;inset:0;z-index:60;border-radius:0;background:#04060a}
+#map.full .zoom{top:calc(env(safe-area-inset-top,0px) + 10px)}#map.full #zFull{display:none}
+#map.full .fullclose{display:block;position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:4;border:2px solid var(--fg);background:var(--panel);color:var(--fg);border-radius:999px;padding:8px 14px;font:700 14px var(--body);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+body.mapfull{overflow:hidden}
 #mapfig.ter{--s1:#ffd92e;--s2:#ff8a1f;--s3:#ff4fa3}
 #mapfig.ter .key svg circle[fill="var(--s1)"],#mapfig.ter .key svg path{stroke:#111;stroke-width:1}
 .key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;margin:10px 0 0;color:var(--fg)}
@@ -74,9 +81,9 @@ a{color:var(--s1)}
     <div class="ctl">
       <div class="grp"><span class="lab">Last</span><div class="seg" id="cDays"><button type="button" data-v="7">7 days</button><button type="button" data-v="30" aria-pressed="true">30 days</button><button type="button" data-v="90">90 days</button></div></div>
       <div class="grp"><span class="lab">Magnitude</span><div class="seg" id="cMag"><button type="button" data-v="4.5" aria-pressed="true">4.5+</button><button type="button" data-v="5">5+</button><button type="button" data-v="6">6+</button></div></div>
-      <div class="grp"><label><input type="checkbox" id="cPl" checked> Plate boundaries</label><label><input type="checkbox" id="cGps" checked> GPS motion</label><label><input type="checkbox" id="cBox"> Regions</label><label><input type="checkbox" id="cTer" checked> Terrain</label></div>
+      <div class="grp"><label><input type="checkbox" id="cPl" checked> Plate boundaries</label><label><input type="checkbox" id="cGps" checked> GPS motion</label><label><input type="checkbox" id="cBox"> Regions</label></div>
     </div>
-    <div class="figwrap"><div id="map" role="img" aria-label="Globe centered on the Pacific showing recent earthquakes along the plate boundaries. The same quakes of magnitude 6 and larger are listed in a table below."><canvas id="mapc"></canvas><div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button><button type="button" id="zHome" aria-label="Reset the view" title="Reset the view">&#8962;</button><button type="button" id="zSpin" aria-label="Spin the globe" aria-pressed="false" title="Spin the globe">&#8635;</button></div></div></div>
+    <div class="figwrap"><div id="map" role="img" aria-label="Globe centered on the Pacific showing recent earthquakes along the plate boundaries. The same quakes of magnitude 6 and larger are listed in a table below."><canvas id="mapc"></canvas><div class="zoom"><button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button><button type="button" id="zHome" class="lbl" aria-label="Back to the whole globe" title="Back to the whole globe">ALL</button><button type="button" id="zSpin" class="grp" aria-label="Spin the globe" aria-pressed="false" title="Spin the globe">&#8635;</button><button type="button" id="zTer" class="grp" aria-label="Turn off the terrain picture" aria-pressed="true" title="Terrain"><svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true" style="display:block;margin:auto"><path d="M1 13 6 4l3 5 2-3 4 7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button><button type="button" id="zFull" aria-label="Full-screen map" aria-pressed="false" title="Full screen">&#x26F6;</button></div><button type="button" class="fullclose" id="zClose">&times; Close map</button></div></div>
     <div class="key" aria-label="Map key">
       <span><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="var(--s1)"/></svg>Shallow, under 70 km</span>
       <span><svg viewBox="0 0 14 14"><path d="M7 0.5 13.5 7 7 13.5 0.5 7Z" fill="var(--s2)"/></svg>Intermediate, 70 to 300 km</span>
@@ -227,13 +234,14 @@ draw();let rw=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-r
  const tip=tipFor(wrap.parentNode);let M=null,land=null,days=30,minMag=4.5,showPl=true,showGps=true,showBox=false,terrain=true,spin=false,tex=null,off=null,fast=false,ctr=[-172,22],W=0,H=0,k=1,rot=[172,-22],hits=[];const fig=wrap.closest('.fig');fig.id='mapfig';
  const proj=d3.geoOrthographic().clipAngle(90).precision(.4),path=d3.geoPath(proj);
  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
- function size(){const w=wrap.clientWidth;W=w;H=Math.round(Math.min(w,Math.max(360,innerHeight*.78)));const dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
+ function size(){const full=wrap.classList.contains('full'),w=wrap.clientWidth;W=w;H=full?wrap.clientHeight:Math.round(Math.min(w,Math.max(360,innerHeight*.78)));const dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
  const rOf=m=>Math.max(1.6,(m<5?2.2:m<6?2.2+(m-5)*2.6:4.8+(m-6)*4.2))*Math.sqrt(Math.min(k,3));
  /* Phones get the 2048-pixel picture: the 4096 one used enough memory to close the tab on an iPhone (Nov 30, 2026). */
  const SMALL=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(screen.width,screen.height)<800;
  function vis(lon,lat){return d3.geoDistance([lon,lat],ctr)<1.52}
  /* Live quakes: the USGS catalog, magnitude 4.5 and up, last 90 days, read in the browser. If it does not answer, the copy saved with the page stays, with its own date.
     Labels follow a fixed rule, not a pick: the largest quakes of the last 7 days, magnitude 6 or more, up to four. */
+ window.setStations=function(G){if(!M)return;M.stations=G.filter(t=>t.lon!=null&&t.speed!=null).map(t=>[t.id,t.lon,t.lat,t.speed,t.heading,t.info]);draw()};
  function liveQuakes(){const t=new Date(Date.now()-90*864e5).toISOString().slice(0,19);
   fetch('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minmagnitude=4.5&orderby=time&starttime='+t).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j.features||j.features.length<100)throw 0;
    const now=Date.now(),fm=d=>new Date(d).toUTCString().replace(/^\w+, /,'').replace(/ \d{4} /,' ').replace(/:\d\d GMT/,' UTC');
@@ -270,25 +278,30 @@ draw();let rw=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-r
     c.beginPath();c.moveTo(x2+6*Math.cos(ang),y2+6*Math.sin(ang));c.lineTo(x2+5*Math.cos(ang+2.4),y2+5*Math.sin(ang+2.4));c.lineTo(x2+5*Math.cos(ang-2.4),y2+5*Math.sin(ang-2.4));c.closePath();c.fillStyle=col.fg;c.fill();
     c.beginPath();c.arc(p[0],p[1],3,0,6.2832);c.fillStyle=col.fg;c.fill();c.strokeStyle=col.panel;c.lineWidth=1.5;c.stroke();
     hits.push({x:p[0],y:p[1],r:9,html:`<b>GPS station ${s[0]}</b><br>${s[5]}<br>${s[3].toFixed(1)} mm a year`})})}
-  c.font='600 12px Inter, system-ui, sans-serif';c.textBaseline='middle';M.week.forEach((w,i)=>{if(!vis(w.lon,w.lat))return;const p=proj([w.lon,w.lat]);const dx=i===0?14:-14,dy=i===2?20:-18,tw=c.measureText(w.label).width;let x=dx<0?p[0]+dx-tw:p[0]+dx;x=Math.max(6,Math.min(W-tw-6,x));const y=p[1]+dy;
-    c.strokeStyle=col.fg;c.lineWidth=1;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(Math.max(x,Math.min(x+tw,p[0])),y+(dy<0?9:-9));c.stroke();c.fillStyle=col.panel;c.globalAlpha=.9;c.fillRect(x-4,y-9,tw+8,18);c.globalAlpha=1;c.fillStyle=col.fg;c.fillText(w.label,x,y)});
+  c.font='600 12px Inter, system-ui, sans-serif';c.textBaseline='middle';const placed=[],xr=W-52;M.week.forEach((w,i)=>{if(!vis(w.lon,w.lat))return;const p=proj([w.lon,w.lat]);let lab=w.label;const maxw=Math.min(240,xr-12);while(c.measureText(lab).width>maxw&&lab.length>8)lab=lab.slice(0,-2).replace(/[ ,]+$/,'')+'…';w=Object.assign({},w,{label:lab});const tw=c.measureText(lab).width;let x=0,y=0,ok=false;for(const [dx,dy] of [[14,-18],[-14,-18],[14,20],[-14,20],[14,-40],[-14,40]]){x=dx<0?p[0]+dx-tw:p[0]+dx;x=Math.max(6,Math.min(xr-tw-6,x));y=Math.max(14,Math.min(H-14,p[1]+dy));if(!placed.some(q=>x<q[0]+q[2]+6&&x+tw+6>q[0]&&Math.abs(y-q[1])<20)){ok=true;break}}placed.push([x,y,tw]);
+    c.strokeStyle=col.fg;c.lineWidth=1;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(Math.max(x,Math.min(x+tw,p[0])),y+(y<p[1]?9:-9));c.stroke();c.fillStyle=col.panel;c.globalAlpha=.9;c.fillRect(x-4,y-9,tw+8,18);c.globalAlpha=1;c.fillStyle=col.fg;c.fillText(w.label,x,y)});
   cap.textContent=`Showing ${Q.length} of ${M.quakes.filter(q=>q[4]<=days&&q[2]>=minMag).length} quakes of magnitude ${minMag}+ from the last ${days} days (the rest are on the far side). ${M.live?'Live from the USGS catalog, read':'Saved copy of the catalog, pulled'} ${new Date(M.fetched).toUTCString().replace(/^\w+, /,'').replace(':00 GMT',' UTC').replace(/:\d\d GMT/,' UTC')}.`}
  let raf=0;const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  const pts=new Map();let pinch=0,moved=false;
  function local(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
  function hover(e){const m=local(e);let best=null,bd=1e9;for(let i=hits.length-1;i>=0;i--){const h=hits[i],d=Math.hypot(h.x-m[0],h.y-m[1]);if(d<=h.r+3&&d<bd){bd=d;best=h}}if(best)tip.show(best.html,best.x,best.y-best.r);else tip.hide()}
- wrap.addEventListener('pointerdown',e=>{if(e.target.closest('.zoom'))return;wrap.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;wrap.classList.add('drag');if(pts.size===2){const a=[...pts.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+ wrap.addEventListener('pointerdown',e=>{if(e.target.closest('.zoom,.fullclose'))return;wrap.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;wrap.classList.add('drag');if(pts.size===2){const a=[...pts.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
  wrap.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)){if(e.pointerType==='mouse')hover(e);return}const o=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
   if(pts.size===2){const a=[...pts.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pinch){k=Math.max(.8,Math.min(8,k*d/pinch))}pinch=d;moved=true;tip.hide();redraw();return}
   const dx=e.clientX-o[0],dy=e.clientY-o[1];if(Math.abs(dx)+Math.abs(dy)>0){moved=moved||Math.abs(dx)+Math.abs(dy)>2;const f=75/(Math.min(W,H)/2*k);const up2=Math.cos(rot[1]*Math.PI/180)<0?-1:1;rot=[rot[0]+dx*f*up2,rot[1]-dy*f];fast=true;tip.hide();redraw()}});
  const up=e=>{if(pts.has(e.pointerId)){pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!pts.size){wrap.classList.remove('drag');if(fast&&!spin){fast=false;redraw()}if(!moved)hover(e)}}};wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);wrap.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!pts.size)tip.hide()});
  wrap.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&Math.abs(e.deltaY)<40)return;e.preventDefault();k=Math.max(.8,Math.min(8,k*(e.deltaY<0?1.15:.87)));redraw()},{passive:false});
- document.getElementById('zIn').onclick=()=>{k=Math.min(8,k*1.4);redraw()};document.getElementById('zOut').onclick=()=>{k=Math.max(.8,k/1.4);redraw()};document.getElementById('zHome').onclick=()=>{k=1;rot=[172,-22];redraw()};
+ document.getElementById('zIn').onclick=()=>{k=Math.min(8,k*1.4);redraw()};document.getElementById('zOut').onclick=()=>{k=Math.max(.8,k/1.4);redraw()};const zt=document.getElementById('zTer');zt.onclick=()=>{terrain=!terrain;zt.setAttribute('aria-pressed',terrain);zt.setAttribute('aria-label',terrain?'Turn off the terrain picture':'Turn on the terrain picture');fig.classList.toggle('ter',terrain&&!!tex);redraw()};
+ function setFull(f,fromPop){if(wrap.classList.contains('full')===!!f)return;wrap.classList.toggle('full',!!f);document.body.classList.toggle('mapfull',!!f);document.getElementById('zFull').setAttribute('aria-pressed',!!f);
+  try{if(f)history.pushState({qfull:1},'');else if(!fromPop&&history.state&&history.state.qfull)history.back()}catch(e){}size();draw()}
+ document.getElementById('zFull').onclick=()=>setFull(true);document.getElementById('zClose').onclick=()=>setFull(false);
+ addEventListener('popstate',()=>setFull(false,true));addEventListener('keydown',e=>{if(e.key==='Escape')setFull(false)});
+ document.getElementById('zHome').onclick=()=>{k=1;rot=[172,-22];redraw()};
  const sb=document.getElementById('zSpin');let last=0;function tick(t){if(!spin)return;if(!pts.size){const dt=last?Math.min(80,t-last):16;rot=[rot[0]+dt*.012*(Math.cos(rot[1]*Math.PI/180)<0?-1:1),rot[1]];draw()}last=t;requestAnimationFrame(tick)}
  sb.onclick=()=>{spin=!spin;sb.setAttribute('aria-pressed',spin);fast=spin;last=0;tip.hide();if(spin)requestAnimationFrame(tick);else redraw()};
  function seg(id,fn){const g=document.getElementById(id);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(+b.dataset.v);tip.hide();redraw()})}
  seg('cDays',v=>days=v);seg('cMag',v=>minMag=v);
- [['cPl',v=>showPl=v],['cGps',v=>showGps=v],['cBox',v=>showBox=v],['cTer',v=>{terrain=v;fig.classList.toggle('ter',v&&!!tex)}]].forEach(a=>document.getElementById(a[0]).addEventListener('change',e=>{a[1](e.target.checked);redraw()}));
+ [['cPl',v=>showPl=v],['cGps',v=>showGps=v],['cBox',v=>showBox=v],].forEach(a=>document.getElementById(a[0]).addEventListener('change',e=>{a[1](e.target.checked);redraw()}));
  addEventListener('resize',()=>{size();redraw()});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  size();
  Promise.all([fetch('map-data.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('land-50m.json').then(r=>{if(!r.ok)throw 0;return r.json()})]).then(a=>{M=a[0];M.pl=[[],[],[],[]];M.plates.forEach(p=>M.pl[p[4]].push([[p[0],p[1]],[p[2],p[3]]]));land=topojson.feature(a[1],a[1].objects.land);draw();liveQuakes();

@@ -1,0 +1,33 @@
+# Ground movement for the Earthquake Globe page (/quakes/). Every day at 09:37 UTC this asks USGS for quakes of
+# magnitude 7.5 or larger and runs tools/quakes/ground.py --auto, which refreshes quakes/ground.json only when due:
+# on the 1st of the month, or every day for 30 days after an M7.5+ (Randy, Nov 30, 2026: "we'll do monthly unless
+# there's an 8.0 or greater - that triggers a refresh", then "Okay - we're good with 7.5"). On other days it exits in seconds and commits nothing.
+# It writes only quakes/ground.json (data), commits it as Randy's account and pushes to main, which redeploys the site.
+# No sleeps or in-run retries: a failed run simply tries again the next day.
+name: ground
+on:
+  schedule:
+    - cron: '37 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ground.yml']
+permissions:
+  contents: write
+concurrency: { group: ground, cancel-in-progress: false }
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh the ground data if due
+        run: python3 tools/quakes/ground.py --auto
+      - name: Commit the new data
+        run: |
+          git add quakes/ground.json
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git config user.name "fv6ntdqpg5-pixel"
+          git config user.email "279122844+fv6ntdqpg5-pixel@users.noreply.github.com"
+          git commit -q -m "Ground movement refresh $(date -u +%Y-%m-%d)"
+          git pull --rebase -q origin main && git push -q
