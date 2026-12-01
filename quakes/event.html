@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Earthquake report · Weather Desk</title>
+<meta name="description" content="Our Earthquake Desk's report on a magnitude 7.5 or larger earthquake, written from U.S. Geological Survey data and updated each time the page opens.">
+<!-- One page for every big quake: /quakes/event.html?id=<USGS event id> (&lang=es for Spanish). Every sentence is a fixed
+     template filled from data: the USGS event record, the USGS catalog around it, the 30-year record (baseline.json) and
+     ground movement (ground.json). No sentence is written by hand or by AI for a particular quake, and it never states
+     deaths, damage or predictions: those come from officials and outlets. Randy, Nov 30, 2026: "can a large 7.5 quack
+     trigger an article that we generate ourselves and go on a headline" / "like a breaking news headline".
+     (c) 2026 Randy Barnhill. All rights reserved. Built with AI (Claude). -->
+<script>try{var qt=/[?&]theme=(light|dark)\b/.exec(location.search),t=qt?qt[1]:localStorage.getItem('haztheme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Lora:wght@600;700&display=swap">
+<style>
+:root{--bg:#F6F4EF;--panel:#FFFFFF;--fg:#16181D;--muted:#5C6068;--line:#DAD6CC;--accent:#B3261E;--accent-ink:#FFFFFF;--chip:#ECE8DF}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1115;--panel:#171A20;--fg:#ECEAE4;--muted:#A3A7AF;--line:#2C3038;--accent:#E5484D;--accent-ink:#FFFFFF;--chip:#22262E}}
+:root[data-theme="dark"]{--bg:#0F1115;--panel:#171A20;--fg:#ECEAE4;--muted:#A3A7AF;--line:#2C3038;--accent:#E5484D;--accent-ink:#FFFFFF;--chip:#22262E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Inter,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:22px 16px 40px}
+a{color:inherit}
+.back{font-weight:600;font-size:.95rem}
+.kick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 8px;font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.tag{background:var(--accent);color:var(--accent-ink);padding:3px 8px;border-radius:4px;letter-spacing:.08em}
+h1{font-family:Lora,Georgia,serif;font-size:clamp(1.6rem,5.4vw,2.4rem);line-height:1.15;margin:0 0 10px}
+.dek{color:var(--muted);margin:0 0 18px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 22px;padding:0;list-style:none}
+.facts li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.facts b{display:block;font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.facts span{font-size:1.15rem;font-weight:700}
+h2{font-size:1.1rem;margin:26px 0 6px}
+.note{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--fg);border-radius:8px;padding:10px 14px;margin:14px 0}
+.lvl{display:inline-block;padding:1px 8px;border-radius:4px;border:1px solid var(--line);background:var(--chip);font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:.85em}
+table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.small{font-size:.86rem;color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;padding:0;list-style:none}.links a{display:inline-block;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;text-decoration:none;font-weight:600;font-size:.92rem}
+footer{margin-top:30px;border-top:1px solid var(--line);padding-top:12px;font-size:.84rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<a class="back" id="back" href="/">&larr; Weather Desk</a>
+<p class="kick"><span class="tag" id="kTag">Earthquake Desk</span><span id="kLine">From U.S. Geological Survey data</span></p>
+<h1 id="h1">Loading the USGS record&hellip;</h1>
+<p class="dek" id="dek"></p>
+<ul class="facts" id="facts"></ul>
+<div id="body"></div>
+<footer id="foot"></footer>
+</main>
+<script>
+(function(){
+var Q=new URLSearchParams(location.search),ID=(Q.get('id')||'').replace(/[^a-z0-9_-]/gi,''),ES=Q.get('lang')==='es';
+if(ES){document.documentElement.lang='es'}
+var L=ES?'es-ES':'en-US',$=function(i){return document.getElementById(i)};
+var esc=function(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+/* fixed wording, English and Spanish */
+var S=ES?{
+ back:'&larr; Weather Desk (en inglés)',tag:'Nuestra mesa de terremotos',line:'Con datos del Servicio Geológico de EE. UU. (USGS)',
+ h:function(m,p){return 'Terremoto de magnitud '+m+' '+p},
+ dek:function(t,u){return 'Ocurrió el '+t+'. Datos del USGS actualizados por última vez el '+u+'. Esta página se actualiza cada vez que se abre.'},
+ fMag:'Magnitud',fDepth:'Profundidad',fWhen:'Hora (UTC)',fLocal:'Su hora local',fAlert:'Alerta PAGER del USGS',fFelt:'Lo sintieron (informes al USGS)',
+ depth:function(d){return d<70?'superficial':d<=300?'intermedio':'profundo'},
+ status:{reviewed:'Revisado por un sismólogo del USGS.',automatic:'Cálculo automático del USGS, aún sin revisar: la magnitud y la profundidad pueden cambiar.'},
+ pagerH:'Estimación de impacto del USGS (PAGER)',
+ pager:function(a){return 'El USGS asigna a este terremoto la alerta <span class="lvl">'+({green:'verde',yellow:'amarilla',orange:'naranja',red:'roja'}[a]||a)+'</span>. PAGER es la estimación automática y temprana del USGS de muertes y pérdidas económicas; el nivel lo marca la más alta de las dos. Según el USGS: verde, 0 muertes estimadas y menos de 1 millón de dólares en pérdidas; amarilla, de 1 a 99 muertes o de 1 a 100 millones; naranja, de 100 a 999 muertes o de 100 millones a 1.000 millones; roja, 1.000 muertes o más o más de 1.000 millones. Es una estimación, no un recuento: las cifras reales las dan las autoridades.'},
+ pagerNone:'El USGS todavía no ha publicado su estimación de impacto (PAGER) para este terremoto.',
+ tsuH:'Tsunami',
+ tsu1:'El USGS ha marcado este terremoto para información sobre tsunamis: lo hace con los terremotos grandes en zonas oceánicas, y la marca por sí sola no indica si hubo o habrá un tsunami. Los avisos oficiales están en tsunami.gov y en las autoridades de cada país.',
+ tsu0:'El USGS no ha marcado este terremoto para información sobre tsunamis. Los avisos oficiales están en tsunami.gov y en las autoridades de cada país.',
+ rareH:'Qué tan frecuente es',
+ rare:function(n,y0,y1){return 'Desde '+y0+' hasta '+y1+' hubo en el mundo una media de '+n+' terremotos de magnitud 7,5 o más al año, según el catálogo del USGS.'},
+ afH:'Réplicas',
+ af:function(n,m){return n?n+' terremoto'+(n>1?'s':'')+' de magnitud 4,5 o más a menos de 100 km desde entonces; el mayor, de magnitud '+m+'.':'Ningún terremoto de magnitud 4,5 o más a menos de 100 km desde entonces, de momento.'},
+ afT:['Hora (UTC)','Mag.','Lugar'],
+ gpsH:'Cómo se movió el suelo',
+ gpsWait:'Las estaciones GPS cercanas publican sus datos unas dos semanas después de cada día. La sección de movimiento del suelo del Globo de terremotos se actualiza a diario durante los 30 días siguientes a un terremoto de magnitud 7,5 o más, y mostrará este cuando lleguen los datos.',
+ gpsSt:function(s,km,n,e){return 'La estación '+s+(km?', a '+km.toLocaleString(L)+' km,':'')+' se movió '+Math.abs(n).toFixed(1).replace('.',',')+' mm hacia el '+(n<0?'sur':'norte')+' y '+Math.abs(e).toFixed(1).replace('.',',')+' mm hacia el '+(e<0?'oeste':'este')+' (posición media de los 14 días después menos la de los 14 días antes).'},
+ gpsPend:function(s,km){return 'Estación '+s+(km?', a '+km.toLocaleString(L)+' km':'')+': sus datos aún no cubren las dos semanas posteriores al terremoto.'},
+ gpsNone:'Ninguna estación GPS a menos de 1.000 km informa con regularidad.',
+ linksH:'Más',lUsgs:'Página del USGS sobre este terremoto',lTsu:'Avisos de tsunami (tsunami.gov)',lGlobe:'Globo de terremotos',
+ never:'Esta página no da cifras de muertos ni daños ni hace predicciones: eso corresponde a las autoridades y a los medios. Los titulares de los medios sobre este terremoto aparecen en The Wire &amp; Ledger, ordenados como siempre por cuántos medios lo cubren.',
+ notfound:'El USGS no tiene ningún terremoto con este identificador.',fail:'No se ha podido leer el registro del USGS ahora mismo. Vuelva a cargar la página.',
+ foot:'Escrito automáticamente con frases fijas a partir de datos del USGS y del Nevada Geodetic Laboratory; ninguna frase se redacta a mano ni con IA para un terremoto concreto. Creado por Randy Barnhill, fundador de Barnhill Industrial Group, con IA (Claude). &copy; 2026 Randy Barnhill. Todos los derechos reservados.'
+}:{
+ back:'&larr; Weather Desk',tag:'Our Earthquake Desk',line:'From U.S. Geological Survey data',
+ h:function(m,p){return 'Magnitude '+m+' earthquake '+p},
+ dek:function(t,u){return 'It struck '+t+'. USGS data last updated '+u+'. This page updates each time it opens.'},
+ fMag:'Magnitude',fDepth:'Depth',fWhen:'Time (UTC)',fLocal:'Your local time',fAlert:'USGS PAGER alert',fFelt:'Felt reports to USGS',
+ depth:function(d){return d<70?'shallow':d<=300?'intermediate':'deep'},
+ status:{reviewed:'Reviewed by a USGS seismologist.',automatic:'An automatic USGS solution, not yet reviewed: the magnitude and depth can change.'},
+ pagerH:'USGS impact estimate (PAGER)',
+ pager:function(a){return 'USGS gives this quake '+(/^[aeiou]/.test(a)?'an':'a')+' <span class="lvl">'+esc(a)+'</span> alert. PAGER is USGS&rsquo;s automatic early estimate of deaths and economic losses; the level is set by whichever of the two is higher. As USGS defines them: green, an estimated 0 deaths and under $1 million in losses; yellow, 1 to 99 deaths or $1 million to $100 million; orange, 100 to 999 deaths or $100 million to $1 billion; red, 1,000 or more deaths or over $1 billion. It is an estimate, not a count: actual figures come from officials.'},
+ pagerNone:'USGS has not yet published its impact estimate (PAGER) for this quake.',
+ tsuH:'Tsunami',
+ tsu1:'USGS has flagged this quake for tsunami information. It sets this flag for large quakes in ocean regions, and the flag by itself does not say whether a tsunami happened or will happen. Official warnings come from tsunami.gov and each country&rsquo;s authorities.',
+ tsu0:'USGS has not flagged this quake for tsunami information. Official warnings come from tsunami.gov and each country&rsquo;s authorities.',
+ rareH:'How often this happens',
+ rare:function(n,y0,y1){return 'From '+y0+' to '+y1+' the world averaged '+n+' quakes of magnitude 7.5 or larger a year, in the USGS catalog.'},
+ afH:'Aftershocks',
+ af:function(n,m){return n?n+' quake'+(n>1?'s':'')+' of magnitude 4.5 or larger within 100 km since this one; the largest was magnitude '+m+'.':'No quake of magnitude 4.5 or larger within 100 km since, so far.'},
+ afT:['Time (UTC)','Mag.','Where'],
+ gpsH:'How the ground moved',
+ gpsWait:'GPS stations nearby publish their data about two weeks after each day. The ground-movement section of the Earthquake Globe refreshes daily for 30 days after a quake of magnitude 7.5 or larger and will show this one once the data arrives.',
+ gpsSt:function(s,km,n,e){return 'Station '+s+(km?', '+km.toLocaleString(L)+' km away,':'')+' moved '+Math.abs(n).toFixed(1)+' mm '+(n<0?'south':'north')+' and '+Math.abs(e).toFixed(1)+' mm '+(e<0?'west':'east')+' (its middle position over the 14 days after, minus the 14 days before).'},
+ gpsPend:function(s,km){return 'Station '+s+(km?', '+km.toLocaleString(L)+' km away':'')+': its data does not reach two weeks past the quake yet.'},
+ gpsNone:'No GPS station within 1,000 km reports regularly.',
+ linksH:'More',lUsgs:'USGS page for this quake',lTsu:'Tsunami warnings (tsunami.gov)',lGlobe:'Earthquake Globe',
+ never:'This page gives no death or damage figures and makes no predictions: those belong to officials and news outlets. Outlets&rsquo; headlines about this quake appear on The Wire &amp; Ledger, ranked as always by how many outlets cover it.',
+ notfound:'USGS has no earthquake with this id.',fail:'The USGS record could not be read just now. Reload the page to try again.',
+ foot:'Written automatically in fixed sentences from USGS and Nevada Geodetic Laboratory data; no sentence is written by hand or by AI for a particular quake. Built by Randy Barnhill, founder of Barnhill Industrial Group, with AI (Claude). &copy; 2026 Randy Barnhill. All rights reserved.'};
+/* USGS writes places like "66 km NNW of Ende, Indonesia"; Spanish gets the same facts in Spanish order */
+var DIR={N:'N',NNE:'NNE',NE:'NE',ENE:'ENE',E:'E',ESE:'ESE',SE:'SE',SSE:'SSE',S:'S',SSW:'SSO',SW:'SO',WSW:'OSO',W:'O',WNW:'ONO',NW:'NO',NNW:'NNO'};
+function place(p){var m=/^(\d+) km ([NSEW]{1,3}) of (.+)$/.exec(p||'');if(ES){return m?'a '+m[1]+' km al '+DIR[m[2]]+' de '+m[3]:'en '+p}return m?m[1]+' km '+m[2]+' of '+m[3]:(/^(near|off|south|north|east|west)\b/i.test(p)?p:'in '+p)}
+var fUTC=function(ms){return new Date(ms).toLocaleString(L,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'})},fLoc=function(ms){return new Date(ms).toLocaleString(L,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})};
+var num=function(v,d){var s=v.toFixed(d);return ES?s.replace('.',','):s};
+$('back').innerHTML=S.back;$('kTag').textContent=S.tag;$('kLine').textContent=S.line;$('foot').innerHTML=S.foot;
+if(!ID){$('h1').textContent=S.notfound;return}
+var U='https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson';
+var J=function(u){return fetch(u).then(function(r){if(r.status===404||r.status===204)return null;if(!r.ok)throw 0;return r.json()})};
+J(U+'&eventid='+ID).then(function(ev){
+  if(!ev||!ev.properties){$('h1').textContent=S.notfound;return}
+  var p=ev.properties,g=ev.geometry.coordinates,mag=num(p.mag,1),dep=Math.round(g[2]);
+  var title=S.h(mag,place(p.place));document.title=title+' · Weather Desk';$('h1').textContent=title;
+  $('dek').textContent=S.dek(fUTC(p.time)+' UTC',fUTC(p.updated)+' UTC')+' '+(S.status[p.status]||'');
+  $('facts').innerHTML=[[S.fMag,mag+(p.magType?' <small>('+esc(p.magType)+')</small>':'')],[S.fDepth,dep+' km <small>('+S.depth(dep)+')</small>'],[S.fWhen,esc(fUTC(p.time))],[S.fLocal,esc(fLoc(p.time))],[S.fAlert,p.alert?'<span class="lvl">'+esc(ES?({green:'verde',yellow:'amarilla',orange:'naranja',red:'roja'}[p.alert]||p.alert):p.alert)+'</span>':'&ndash;'],[S.fFelt,p.felt!=null?Number(p.felt).toLocaleString(L):'&ndash;']].map(function(f){return '<li><b>'+f[0]+'</b><span>'+f[1]+'</span></li>'}).join('');
+  var h='<h2>'+S.pagerH+'</h2><p>'+(p.alert?S.pager(p.alert):S.pagerNone)+'</p>';
+  h+='<h2>'+S.tsuH+'</h2><p>'+(p.tsunami?S.tsu1:S.tsu0)+'</p>';
+  h+='<div id="rare"></div><div id="af"></div><div id="gps"></div>';
+  h+='<p class="note">'+S.never+'</p>';
+  h+='<h2>'+S.linksH+'</h2><ul class="links"><li><a href="'+esc(p.url)+'" target="_blank" rel="noopener">'+S.lUsgs+' &rarr;</a></li><li><a href="https://www.tsunami.gov/" target="_blank" rel="noopener">'+S.lTsu+' &rarr;</a></li><li><a href="/quakes/">'+S.lGlobe+' &rarr;</a></li></ul>';
+  $('body').innerHTML=h;
+  J('/quakes/baseline.json').then(function(B){if(!B)return;var y=B.years,n=y.reduce(function(a,x){return a+(x.m75||0)},0)/y.length;$('rare').innerHTML='<h2>'+S.rareH+'</h2><p>'+S.rare(num(n,1),y[0].y,y[y.length-1].y)+'</p>'}).catch(function(){});
+  J(U+'&latitude='+g[1]+'&longitude='+g[0]+'&maxradiuskm=100&minmagnitude=4.5&orderby=time&starttime='+new Date(p.time+1000).toISOString().slice(0,19)).then(function(A){
+    var F=(A&&A.features||[]).filter(function(f){return f.id!==ID}),big=F.reduce(function(a,f){return Math.max(a,f.properties.mag)},0);
+    var t='<h2>'+S.afH+'</h2><p>'+S.af(F.length,num(big,1))+'</p>';
+    if(F.length)t+='<table><thead><tr><th>'+S.afT[0]+'</th><th class="n">'+S.afT[1]+'</th><th>'+S.afT[2]+'</th></tr></thead><tbody>'+F.slice().sort(function(a,b){return b.properties.mag-a.properties.mag}).slice(0,10).map(function(f){return '<tr><td>'+esc(fUTC(f.properties.time))+'</td><td class="n">'+num(f.properties.mag,1)+'</td><td>'+esc(f.properties.place)+'</td></tr>'}).join('')+'</tbody></table>';
+    $('af').innerHTML=t}).catch(function(){});
+  J('/quakes/ground.json').then(function(G){var e=G&&(G.events||[]).filter(function(x){return x.id===ID})[0],t='<h2>'+S.gpsH+'</h2>';
+    if(!e)t+='<p>'+S.gpsWait+'</p>';else if(!e.blocks.length)t+='<p>'+S.gpsNone+'</p>';
+    else t+=e.blocks.map(function(b){return '<p>'+(b.step?S.gpsSt(esc(b.station),b.km,b.step.north,b.step.east):S.gpsPend(esc(b.station),b.km))+'</p>'}).join('')+(e.blocks.some(function(b){return !b.step})?'<p class="small">'+S.gpsWait+'</p>':'');
+    $('gps').innerHTML=t}).catch(function(){});
+}).catch(function(){$('h1').textContent=S.fail});
+})();
+</script>
+</body>
+</html>
