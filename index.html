@@ -296,6 +296,12 @@ footer{border-top:1px solid var(--rule);padding-top:14px;color:var(--muted);font
 footer p{margin:0;max-width:95ch}
 footer .feeds{font-family:var(--font-mono);font-size:12px;display:flex;flex-wrap:wrap;gap:2px 18px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Earthquake Desk alert: a quake of magnitude 7.5+ in the last 24 hours (Randy, Nov 30, 2026); same rule as The Wire & Ledger's strip */
+.qbrk{display:flex;align-items:stretch;margin:0 0 14px;border-radius:8px;overflow:hidden;background:#12161C;color:#fff;text-decoration:none;box-shadow:0 4px 14px rgba(196,22,28,.28)}
+.qbrk[hidden]{display:none}.qbt{background:#C4161C;color:#fff;font-weight:900;font-style:italic;letter-spacing:.08em;padding:10px 14px;display:flex;align-items:center;font-size:14px}
+.qbx{flex:1;min-width:0;padding:8px 12px}.qbx b{display:block;font-family:Georgia,"Times New Roman",serif;font-size:17px;line-height:1.25}.qbx small{display:block;color:#FFD9A8;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-top:3px}
+.qba{display:flex;align-items:center;padding:0 14px;font-size:20px}
+@media (max-width:560px){.qbrk{flex-wrap:wrap}.qbt{width:100%;padding:5px 12px;font-size:12px}.qbx{padding:8px 4px 10px 12px}.qbx b{font-size:16px}}.qbrk:hover b,.qbrk:focus b{text-decoration:underline}
 </style>
 <script>try{var qt=/[?&]theme=(light|dark)\b/.exec(location.search);if(qt)localStorage.setItem('haztheme',qt[1]);if(localStorage.getItem('haztheme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}</script>
 </head>
@@ -328,6 +334,21 @@ if(C.btn){var p=document.querySelector('.rbby,.credit');if(p){var b=document.cre
       <button class="thbtn" id="themeBtn" type="button"></button>
     </div>
   </header>
+   <a class="qbrk" id="qbrk" hidden target="_self"><span class="qbt">BREAKING</span><span class="qbx"><b id="qbT"></b><small id="qbS"></small></span><span class="qba" aria-hidden="true">&rarr;</span></a>
+   <script>
+/* Earthquake Desk alert (Randy, Nov 30, 2026: "like a breaking news headline"): any quake of magnitude 7.5 or larger in the USGS
+   catalog in the last 24 hours, read every 5 minutes, links to our data-only report. ?quaketest=1 shows the most recent 7.5+ of
+   the past year, marked as a test. Same rule as the BREAKING strip on The Wire & Ledger. */
+(function(){function chk(){var test=/[?&]quaketest=1/.test(location.search);
+  fetch('https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&minmagnitude=7.5&orderby=time&starttime='+new Date(Date.now()-(test?365:1)*864e5).toISOString().slice(0,19)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    var f=(j.features||[])[0],a=document.getElementById('qbrk');if(!f){a.hidden=true;return}var p=f.properties,m=/^(\d+) km ([NSEW]{1,3}) of (.+)$/.exec(p.place||'');
+    var where=m?m[1]+' km '+m[2]+' of '+m[3]:(/^(near|off|south|north|east|west)\b/i.test(p.place||'')?'':'in ')+(p.place||'');
+    var mins=Math.max(0,Math.round((Date.now()-p.time)/6e4)),ago=mins<60?mins+' min ago':Math.floor(mins/60)+' hr '+(mins%60)+' min ago';
+    document.getElementById('qbT').textContent='Magnitude '+p.mag.toFixed(1)+' earthquake '+where;
+    document.getElementById('qbS').innerHTML=(test?'Test of the strip &middot; this quake is not new &middot; ':'')+'Our Earthquake Desk &middot; USGS data'+(test?'':' &middot; '+ago)+((j.features.length>1&&!test)?' &middot; '+(j.features.length-1)+' more':'');
+    a.href='/quakes/event.html?id='+encodeURIComponent(f.id);a.hidden=false}).catch(function(){})}
+  chk();setInterval(function(){if(!document.hidden)chk()},5*60e3)})();
+</script>
 
   <button class="wbar" id="wbar" type="button"></button>
 

@@ -8,7 +8,7 @@ Contents:
  - regions: the twelve Pacific rim boxes, plus all twelve together and the whole world, each with its back-to-back
    30-day counts of M5+ quakes from Dec 1996 to the build date (sorted), for "typical" (median) and "eight in ten"
    (10th to 90th percentile);
- - years: per full year 1997 to last year, counts of M6 to 6.9, M7 to 7.9 and M8+, and the day of the year (0-based,
+ - years: per full year 1997 to last year, counts of M6 to 6.9, M7 to 7.9, M8+ and M7.5+, and the day of the year (0-based,
    fractional) of every M6+ and M7+ quake, so the page can count "by this date" for any day.
 Rebuild about once a year; the record barely moves.
 (c) 2026 Randy Barnhill. All rights reserved. Built with AI (Claude).
@@ -49,7 +49,7 @@ def main(d):
     for y in range(1997, end.year):
         Y = [e for e in ev if e[0].year == y]; y0 = dt.datetime(y, 1, 1)
         doy = lambda m: [round((e[0] - y0).total_seconds() / 86400, 2) for e in Y if e[1] >= m]
-        years.append(dict(y=y, m6=sum(1 for e in Y if 6 <= e[1] < 7), m7=sum(1 for e in Y if 7 <= e[1] < 8), m8=sum(1 for e in Y if e[1] >= 8),
+        years.append(dict(y=y, m6=sum(1 for e in Y if 6 <= e[1] < 7), m7=sum(1 for e in Y if 7 <= e[1] < 8), m8=sum(1 for e in Y if e[1] >= 8), m75=sum(1 for e in Y if e[1] >= 7.5),
                           d6=doy(6), d7=doy(7)))
     out = dict(built=end.strftime('%Y-%m-%d'), since='1996-12-01', blocks=len(blocks), total=len(ev), regions=regions, years=years)
     p = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'quakes', 'baseline.json')
