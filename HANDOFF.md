@@ -18,7 +18,6 @@ list is how they stay out of each other's way. Rules, agreed with Randy on Nov 1
 - **Every change goes on a preview first and goes live only on Randy's "Go".** One agent at a time on this site.
 
 In flight now:
-- **Star Atlas link to new address:** branch `star-atlas-address`, preview, Claude app, Dec 2, 2026 ~8:55 pm CT. Waiting for Randy's "Go".
 - **Research branch `probe-nws`:** never merge; Randy may delete it in GitHub.
 
 ---
@@ -474,6 +473,6 @@ The Wire & Ledger's Desks row the same evening; then: "As always - work down the
 other desks). Here: "Star Atlas" (dot #3A9BDC) added at the end of the Desks row; `star-atlas-three` added to the look-carrying
 script's host list; `tools/sitecheck.mjs` now also expects a Star Atlas link in the Desks row.
 
-## Dec 2, 2026 (late): Star Atlas link moved to stars.thewireandledger.com (preview)
+## Dec 2, 2026 (late): Star Atlas link moved to stars.thewireandledger.com (LIVE ~8:57 pm CT; Randy: "Go")
 Randy picked a better address for Star Atlas: stars.thewireandledger.com (old star-atlas-three.vercel.app still works). Desks
 row link now points there; the look-carrying script matches it (`(www\.|stars\.)?thewireandledger\.com`); site check expects it.
