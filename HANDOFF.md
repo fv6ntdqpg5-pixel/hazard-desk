@@ -18,6 +18,7 @@ list is how they stay out of each other's way. Rules, agreed with Randy on Nov 1
 - **Every change goes on a preview first and goes live only on Randy's "Go".** One agent at a time on this site.
 
 In flight now:
+- **Star Atlas in the Desks row:** branch `star-atlas-desk`, preview, Claude app, Dec 2, 2026 ~8:45 pm CT. Waiting for Randy's "Go".
 - **Research branch `probe-nws`:** never merge; Randy may delete it in GitHub.
 
 ---
@@ -465,3 +466,10 @@ Randy, Nov 30, 2026: "Okay - can a large 7.5 quack trigger an article that we ge
 - **Report page `quakes/event.html?id=<USGS event id>`** (`&lang=es` for Spanish): every sentence is a fixed template filled from data when the page opens, never written by hand or by AI for a given quake. It shows magnitude (and type), depth with shallow / intermediate / deep (same cut-offs as the globe key: under 70 km, 70 to 300, over 300), time in UTC and the reader's own time, the USGS review status (reviewed, or automatic and subject to change), the USGS PAGER alert with USGS's own level definitions (green 0 deaths and under $1M; yellow 1-99 or $1M-$100M; orange 100-999 or $100M-$1B; red 1,000+ or over $1B; the higher of the two sets the level; from earthquake.usgs.gov/data/pager/background.php), the USGS tsunami flag worded as USGS defines it (set for large quakes in ocean regions; does not by itself say a tsunami happened) with tsunami.gov for warnings, felt reports, how often 7.5+ happens (5.2 a year, 1997-2025, from `baseline.json`, which now has `m75` per year), aftershocks (live: M4.5+ within 100 km since, ten largest), GPS steps from `ground.json` when the stations' data has arrived, and links to USGS, tsunami.gov and the globe. It never states deaths, damage or predictions and says so. Bad or unknown id: "USGS has no earthquake with this id."
 - **Alert strip on the Weather Desk main page** (`#qbrk`, under the header): any M7.5+ in the USGS catalog in the last 24 hours, read in the browser every 5 minutes; "BREAKING" tag, our headline ("Magnitude 7.7 earthquake 10 km WSW of ..."), "Our Earthquake Desk · USGS data · N min ago", links to the report. Hidden when there is none. Look-test: `?quaketest=1` shows the most recent 7.5+ of the past year, marked "Test of the strip · this quake is not new".
 - The Wire & Ledger carries the same item in its BREAKING strip (its branch `quake-breaking`).
+
+
+## Dec 2, 2026: Star Atlas added to the Desks row (preview, waiting for "Go")
+Randy launched a new desk, Star Atlas (https://star-atlas-three.vercel.app, repo fv6ntdqpg5-pixel/star-atlas), and added it to
+The Wire & Ledger's Desks row the same evening; then: "As always - work down the list" (next on the list: link it from the
+other desks). Here: "Star Atlas" (dot #3A9BDC) added at the end of the Desks row; `star-atlas-three` added to the look-carrying
+script's host list; `tools/sitecheck.mjs` now also expects a Star Atlas link in the Desks row.
