@@ -224,6 +224,10 @@ body.mapfull{overflow:hidden}
 
 /* desks */
 .desks{min-width:0;display:flex;flex-direction:column;gap:12px}
+/* Phones and narrow windows: "Your spot" (alerts, temperature, forecast) opens the page and the map follows (Randy, Dec 11,
+   2026: "This should be at the top of the weather page with the map below it / Want to make sure when people open the page
+   they have temp and forecast"). Wide screens keep the map left and Your spot top right, both in the first screen. */
+@media (max-width:1039px){.desks{display:contents}.mapcol{order:1}.desks>*{order:2}.desks>.spot{order:0}.wbar{display:none!important}}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
 .tabs button{border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:6px 12px;cursor:pointer;font-family:var(--font-display);font-weight:600;font-size:16.5px;letter-spacing:.04em;text-transform:uppercase}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
