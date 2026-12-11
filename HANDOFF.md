@@ -18,7 +18,6 @@ list is how they stay out of each other's way. Rules, agreed with Randy on Nov 1
 - **Every change goes on a preview first and goes live only on Randy's "Go".** One agent at a time on this site.
 
 In flight now:
-- **Your spot above the map on phones:** branch `spot-first`, preview only, Claude app (Wire & Ledger chat), Dec 11, 2026. CSS only (.desks / .mapcol order under 1040px; summary bar hidden there).
 - **Research branch `probe-nws`:** never merge; Randy may delete it in GitHub.
 
 ---
@@ -108,6 +107,14 @@ Aira ~30 ka, Campanian Ignimbrite ~39 ka).
   advisory, so on a new storm those lines are absent; reading them live from NHC is the next step. (2) No ZIP code
   search yet. (3) River flood and marine warnings are not in the mapped set. (4) Tested against the saved snapshot with
   the clock set back; not yet seen with live feeds (the workspace cannot reach them) or on a real phone.
+
+## 4b2. Your spot above the map on phones (LIVE Dec 11, 2026 on Randy's "Go")
+Randy, Dec 11, 2026: "This should be at the top of the weather page with the map below it / Want to make sure when people open the page they have temp and forecast."
+- What changed (page.html CSS only): under 1040px, `.desks{display:contents}` lets Your spot (`.desks>.spot`, order 0) come before the map (`.mapcol`, order 1); the rest of the desks follow (order 2). The `.wbar` summary bar is hidden there because it repeated Your spot.
+- Desktop (1040px and up) is unchanged: map left, Your spot top right.
+- New visitors with no spot saved see the "Set your location" box first, then the map.
+- Checked: phone, 800px tablet and desktop with Delafield saved; no page errors; tools/check.sh passed.
+- Still open: nothing.
 
 ## 4c. One world map, map-first dark layout, renamed Weather Desk (LIVE Nov 11, 2026 on Randy's Go)
 
