@@ -18,6 +18,7 @@ list is how they stay out of each other's way. Rules, agreed with Randy on Nov 1
 - **Every change goes on a preview first and goes live only on Randy's "Go".** One agent at a time on this site.
 
 In flight now:
+- **Your spot above the map on phones:** branch `spot-first`, preview only, Claude app (Wire & Ledger chat), Dec 11, 2026. CSS only (.desks / .mapcol order under 1040px; summary bar hidden there).
 - **Research branch `probe-nws`:** never merge; Randy may delete it in GitHub.
 
 ---
