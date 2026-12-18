@@ -108,6 +108,14 @@ Aira ~30 ka, Campanian Ignimbrite ~39 ka).
   search yet. (3) River flood and marine warnings are not in the mapped set. (4) Tested against the saved snapshot with
   the clock set back; not yet seen with live feeds (the workspace cannot reach them) or on a real phone.
 
+## 4b3. "Rain", not "rain or snow", when it is too warm for snow (LIVE Dec 18, 2026 on Randy's "Go")
+Randy, Dec 18, 2026, looking at his Nokomis FL forecast (60 to 80 degrees, every line saying "chance of rain or snow"): "Notice anything weird about the nokomis weather?" / "Snow" / "Go".
+- `prWord(minF, text)` in page.html returns "rain" only when the coldest temperature in the period is above 40 F and the forecast wording has none of: snow, sleet, flurr, wintry, freez, ice, icy, blizzard, graupel. Colder, wintry or unknown temperature keeps "rain or snow".
+- Used in: the hourly table's row label (coldest of the 24 hours), each day in Next 7 days (colder of the day high and night low), the summary bar's "next 6 hours" line, and the Canadian and worldwide (Open-Meteo) versions via `c2f()`.
+- Checked Dec 18 with live forecasts: Nokomis reads "Rain" everywhere; Delafield WI still reads "Rain or snow". tools/check.sh passed.
+- Note: tools/check.sh restores an uncommitted index.html, so run build_site.py and commit index.html before the check.
+- Not changed (offered, Randy picked only snow): each day still shows the higher of the day and night rain chance beside the daytime wording, so "Slight Chance Rain Showers · 50%" can appear when the 50% is that night's.
+
 ## 4b2. Your spot above the map on phones (LIVE Dec 11, 2026 on Randy's "Go")
 Randy, Dec 11, 2026: "This should be at the top of the weather page with the map below it / Want to make sure when people open the page they have temp and forecast."
 - What changed (page.html CSS only): under 1040px, `.desks{display:contents}` lets Your spot (`.desks>.spot`, order 0) come before the map (`.mapcol`, order 1); the rest of the desks follow (order 2). The `.wbar` summary bar is hidden there because it repeated Your spot.
