@@ -18,6 +18,7 @@ list is how they stay out of each other's way. Rules, agreed with Randy on Nov 1
 - **Every change goes on a preview first and goes live only on Randy's "Go".** One agent at a time on this site.
 
 In flight now:
+- **"Rain" instead of "rain or snow" when it is warm:** branch `rain-not-snow`, preview only, Claude app (Wire & Ledger chat), Dec 18, 2026. Randy, on Nokomis FL at 60-80 degrees: "Snow".
 - **Research branch `probe-nws`:** never merge; Randy may delete it in GitHub.
 
 ---
