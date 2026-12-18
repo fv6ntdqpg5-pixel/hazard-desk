@@ -18,7 +18,6 @@ list is how they stay out of each other's way. Rules, agreed with Randy on Nov 1
 - **Every change goes on a preview first and goes live only on Randy's "Go".** One agent at a time on this site.
 
 In flight now:
-- **"Rain" instead of "rain or snow" when it is warm:** branch `rain-not-snow`, preview only, Claude app (Wire & Ledger chat), Dec 18, 2026. Randy, on Nokomis FL at 60-80 degrees: "Snow".
 - **Research branch `probe-nws`:** never merge; Randy may delete it in GitHub.
 
 ---
@@ -108,6 +107,14 @@ Aira ~30 ka, Campanian Ignimbrite ~39 ka).
   advisory, so on a new storm those lines are absent; reading them live from NHC is the next step. (2) No ZIP code
   search yet. (3) River flood and marine warnings are not in the mapped set. (4) Tested against the saved snapshot with
   the clock set back; not yet seen with live feeds (the workspace cannot reach them) or on a real phone.
+
+## 4b3. "Rain", not "rain or snow", when it is too warm for snow (LIVE Dec 18, 2026 on Randy's "Go")
+Randy, Dec 18, 2026, looking at his Nokomis FL forecast (60 to 80 degrees, every line saying "chance of rain or snow"): "Notice anything weird about the nokomis weather?" / "Snow" / "Go".
+- `prWord(minF, text)` in page.html returns "rain" only when the coldest temperature in the period is above 40 F and the forecast wording has none of: snow, sleet, flurr, wintry, freez, ice, icy, blizzard, graupel. Colder, wintry or unknown temperature keeps "rain or snow".
+- Used in: the hourly table's row label (coldest of the 24 hours), each day in Next 7 days (colder of the day high and night low), the summary bar's "next 6 hours" line, and the Canadian and worldwide (Open-Meteo) versions via `c2f()`.
+- Checked Dec 18 with live forecasts: Nokomis reads "Rain" everywhere; Delafield WI still reads "Rain or snow". tools/check.sh passed.
+- Note: tools/check.sh restores an uncommitted index.html, so run build_site.py and commit index.html before the check.
+- Not changed (offered, Randy picked only snow): each day still shows the higher of the day and night rain chance beside the daytime wording, so "Slight Chance Rain Showers · 50%" can appear when the 50% is that night's.
 
 ## 4b2. Your spot above the map on phones (LIVE Dec 11, 2026 on Randy's "Go")
 Randy, Dec 11, 2026: "This should be at the top of the weather page with the map below it / Want to make sure when people open the page they have temp and forecast."
