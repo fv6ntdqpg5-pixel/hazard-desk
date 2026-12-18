@@ -1075,18 +1075,24 @@ function lwNowHtml(){var o=LW.obs,p=LW.pt||{};if(!o)return '<p class="none">'+(L
     '<div class="spfacts">'+fact('Wind',o.wind==null?'not reported':o.wind<1?'Calm':(o.dir!=null?dirOf(o.dir)+' ':'')+Math.round(o.wind)+' mph')+(o.gust!=null?fact('Gusts',Math.round(o.gust)+' mph'):'')+(o.hum!=null?fact('Humidity',Math.round(o.hum)+'%'):'')+(o.dew!=null?fact('Dew point',Math.round(o.dew)+'°'):'')+(o.vis!=null?fact('Visibility',(o.vis>=9.9?'10+':o.vis.toFixed(o.vis<3?1:0))+' mi'):'')+
     (p.sunrise&&p.sunset?fact('Sun','up '+ft.format(new Date(p.sunrise))+', down '+ft.format(new Date(p.sunset))):'')+'</div>'+
     '<p class="sub">Measured at '+esc(o.name)+' at '+ft.format(new Date(o.t))+' ('+ago(o.t)+'), the nearest reporting station.</p>'}
+/* "Rain" or "rain or snow" (Randy, Dec 18, 2026, looking at Nokomis FL at 60-80 degrees: "Snow"). Says plain "rain" only when the
+   coldest temperature in the period is above 40 F and the forecast wording names nothing wintry; anything colder, wintry or unknown keeps "rain or snow". */
+function prWord(minF,txt){return minF!=null&&!isNaN(minF)&&minF>40&&!/snow|sleet|flurr|wintry|freez|\bice\b|icy|blizzard|graupel/i.test(txt||'')?'rain':'rain or snow'}
+function prMin(a){var m=null;a.forEach(function(v){if(v!=null&&v!==''&&!isNaN(v)&&(m==null||+v<m))m=+v});return m}
+function prCap(w){return w.charAt(0).toUpperCase()+w.slice(1)}
+function c2f(c){return c==null||isNaN(c)?null:c*9/5+32}
 function lwHourlyHtml(){var H=(LW.hourly||[]).filter(function(p){return Date.parse(p.endTime)>now()}).slice(0,24);if(!H.length)return '<p class="none">'+(LW.err.hourly?'The hourly forecast did not load from the Weather Service. It is tried again every few minutes.':'Reading the hourly forecast…')+'</p>';
   var fh=lwFmt({hour:'numeric'}),fd=lwFmt({weekday:'short'}),day=null,cls=[],pop=function(p){return p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value!=null?p.probabilityOfPrecipitation.value:0};
   var hrs=H.map(function(p,i){var d=new Date(p.startTime),w=fd.format(d),nd=w!==day;day=w;cls[i]=nd&&i?' class="newday"':'';return '<td'+cls[i]+'>'+(nd?'<b>'+esc(w)+'</b><br>':'')+esc(fh.format(d))+'</td>'}).join('');
   var row=function(c,name,fn){return '<tr'+(c?' class="'+c+'"':'')+'><th scope="row">'+name+'</th>'+H.map(function(p,i){return '<td'+cls[i]+'>'+fn(p)+'</td>'}).join('')+'</tr>'};
   return '<div class="hr" tabindex="0" role="region" aria-label="Hourly forecast, next 24 hours; scroll sideways"><table><tr><th scope="row">Hour</th>'+hrs+'</tr>'+row('t','Temp',function(p){return wxIco(wxKind(p.shortForecast,p.isDaytime===false),26)+'<br>'+esc(p.temperature)+'°'})+
-    row('','Rain or snow',function(p){var v=pop(p);return v+'%<span class="pbar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></span>'})+
+    row('',prCap(prWord(prMin(H.map(function(p){return p.temperature})),H.map(function(p){return p.shortForecast||''}).join(' '))),function(p){var v=pop(p);return v+'%<span class="pbar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></span>'})+
     row('','Wind mph',function(p){return esc((p.windDirection||'')+' '+String(p.windSpeed||'').replace(/\s*mph/,''))})+row('sky','Sky',function(p){return esc(p.shortForecast||'')})+'</table></div>'}
 function lwDailyHtml(){var P=LW.daily||[];if(!P.length)return '<p class="none">'+(LW.err.daily?'The 7-day forecast did not load from the Weather Service. It is tried again every few minutes.':'Reading the 7-day forecast…')+'</p>';
   var days=[],pop=function(p){return p&&p.probabilityOfPrecipitation&&p.probabilityOfPrecipitation.value!=null?p.probabilityOfPrecipitation.value:0};
   P.forEach(function(p){var last=days[days.length-1];if(p.isDaytime||!last||last.night)days.push({day:p.isDaytime?p:null,night:p.isDaytime?null:p});else last.night=p});
   return '<ul class="wxdays">'+days.map(function(d,i){var a=d.day||d.night,pp=Math.max(pop(d.day),pop(d.night));
-    return '<li><details data-k="d'+i+'"><summary><span class="dn">'+wxIco(wxKind(a.shortForecast,!d.day),30)+esc(a.name)+'</span><span class="dt">'+(d.day?'<span class="hi">High <b>'+esc(d.day.temperature)+'°</b></span>':'')+(d.day&&d.night?' · ':'')+(d.night?'<span class="lo">Low <b>'+esc(d.night.temperature)+'°</b></span>':'')+'</span><span class="ds">'+esc(a.shortForecast||'')+(pp?' · '+pp+'% chance of rain or snow':'')+'</span></summary>'+
+    return '<li><details data-k="d'+i+'"><summary><span class="dn">'+wxIco(wxKind(a.shortForecast,!d.day),30)+esc(a.name)+'</span><span class="dt">'+(d.day?'<span class="hi">High <b>'+esc(d.day.temperature)+'°</b></span>':'')+(d.day&&d.night?' · ':'')+(d.night?'<span class="lo">Low <b>'+esc(d.night.temperature)+'°</b></span>':'')+'</span><span class="ds">'+esc(a.shortForecast||'')+(pp?' · '+pp+'% chance of '+prWord(prMin([d.day&&d.day.temperature,d.night&&d.night.temperature]),(d.day&&d.day.shortForecast||'')+' '+(d.night&&d.night.shortForecast||'')):'')+'</span></summary>'+
       (d.day?'<p class="sub"><b>'+esc(d.day.name)+':</b> '+esc(d.day.detailedForecast||'')+'</p>':'')+(d.night?'<p class="sub"><b>'+esc(d.night.name)+':</b> '+esc(d.night.detailedForecast||'')+'</p>':'')+'</details></li>'}).join('')+'</ul>'+
     '<p class="sub" style="margin-top:6px">Tap a day for the full wording. Forecast by the National Weather Service'+(LW.pt&&LW.pt.office?' office '+esc(LW.pt.office):'')+(LW.fcAt?', updated '+lwFmt({weekday:'short',hour:'numeric',minute:'2-digit'}).format(new Date(LW.fcAt)):'')+'. The Weather Service forecasts seven days; this page does not show longer day-by-day forecasts because none are reliable.</p>'}
 function lwSections(){if(!lwOn())return '';var p=LW.pt||{},where=p.city?' <span style="text-transform:none;letter-spacing:0">for '+esc(p.city)+(p.state?', '+esc(p.state):'')+'</span>':'';
@@ -1166,7 +1172,7 @@ function gwHours(H,fh,fd,sky,dir,kind){var day=null,cls=[];
   var hrs=H.map(function(p,i){var d=new Date(p.t),w=fd.format(d),nd=w!==day;day=w;cls[i]=nd&&i?' class="newday"':'';return '<td'+cls[i]+'>'+(nd?'<b>'+esc(w)+'</b><br>':'')+esc(fh.format(d))+'</td>'}).join('');
   var row=function(c,name,fn){return '<tr'+(c?' class="'+c+'"':'')+'><th scope="row">'+name+'</th>'+H.map(function(p,i){return '<td'+cls[i]+'>'+fn(p)+'</td>'}).join('')+'</tr>'};
   return '<div class="hr" tabindex="0" role="region" aria-label="Hourly forecast, next 24 hours; scroll sideways"><table><tr><th scope="row">Hour</th>'+hrs+'</tr>'+row('t','Temp °C',function(p){return (kind?wxIco(kind(p),26)+'<br>':'')+(p.temp==null?'':Math.round(p.temp)+'°')})+
-    row('','Rain or snow',function(p){if(p.pop==null)return '';return Math.round(p.pop)+'%<span class="pbar"><i style="width:'+Math.max(0,Math.min(100,p.pop))+'%"></i></span>'})+
+    row('',prCap(prWord(c2f(prMin(H.map(function(p){return p.temp}))),H.map(function(p){return sky(p)||''}).join(' '))),function(p){if(p.pop==null)return '';return Math.round(p.pop)+'%<span class="pbar"><i style="width:'+Math.max(0,Math.min(100,p.pop))+'%"></i></span>'})+
     row('','Wind km/h',function(p){return p.wind==null?'':esc(dir(p))+' '+Math.round(p.wind)})+row('sky','Sky',function(p){return esc(sky(p))})+'</table></div>'}
 function caSections(){var G=GW,c=G.cp;
   if(!c)return '<section class="wide"><h3>Local forecast</h3><p class="none">'+(G.err.fc?'Environment Canada did not answer for this spot. It is tried again every few minutes; in the meantime use <a href="https://weather.gc.ca/" target="_blank" rel="noopener">weather.gc.ca</a>.':'Reading the Environment Canada forecast…')+'</p></section>';
@@ -1195,7 +1201,7 @@ function omSections(){var G=GW,o=G.om;
   h+='<p class="sub"><b>This is a computer model\'s value for your spot, not a measurement and not a national weather service forecast.</b> '+why+(c&&c.t?'Model value for '+fUHM.format(new Date(c.t))+' local time'+(o.zone?' ('+esc(o.zone)+')':'')+'. ':'')+'It carries no warnings.</p></section>';
   h+='<section class="wide"><h3>Next 24 hours <span style="text-transform:none;letter-spacing:0">(computer model)</span></h3>'+(o.hours.length?gwHours(o.hours.slice(0,24),fUH,fUD,function(p){return WMO[p.code]||''},dirT,function(p){return wmoKind(p.code,nightAt(p.t,d0&&d0.rise,d0&&d0.set))}):'<p class="none">The model returned no hourly values.</p>')+'</section>';
   h+='<section class="wide"><h3>Next 7 days <span style="text-transform:none;letter-spacing:0">(computer model)</span></h3>'+(o.days.length?'<ul class="wxdays">'+o.days.map(function(d,i){var sky=WMO[d.code]||'';
-      return '<li><details data-k="od'+i+'"><summary><span class="dn">'+wxIco(wmoKind(d.code,false),30)+(i?esc(fUDL.format(new Date(d.t))):'Today')+'</span><span class="dt">'+(d.hi!=null?'<span class="hi">High <b>'+Math.round(d.hi)+'°</b></span>':'')+(d.hi!=null&&d.lo!=null?' · ':'')+(d.lo!=null?'<span class="lo">Low <b>'+Math.round(d.lo)+'°</b></span>':'')+'</span><span class="ds">'+esc(sky)+(d.pop?' · up to '+Math.round(d.pop)+'% chance of rain or snow':'')+'</span></summary>'+
+      return '<li><details data-k="od'+i+'"><summary><span class="dn">'+wxIco(wmoKind(d.code,false),30)+(i?esc(fUDL.format(new Date(d.t))):'Today')+'</span><span class="dt">'+(d.hi!=null?'<span class="hi">High <b>'+Math.round(d.hi)+'°</b></span>':'')+(d.hi!=null&&d.lo!=null?' · ':'')+(d.lo!=null?'<span class="lo">Low <b>'+Math.round(d.lo)+'°</b></span>':'')+'</span><span class="ds">'+esc(sky)+(d.pop?' · up to '+Math.round(d.pop)+'% chance of '+prWord(c2f(d.lo),sky):'')+'</span></summary>'+
         '<p class="sub">'+(d.hi!=null?'High '+Math.round(d.hi)+'°C ('+fOf(d.hi)+'°F). ':'')+(d.lo!=null?'Low '+Math.round(d.lo)+'°C ('+fOf(d.lo)+'°F). ':'')+(d.wind!=null?'Wind up to '+Math.round(d.wind)+' km/h ('+mphOf(d.wind)+' mph). ':'')+(d.rise&&d.set?'Sun up '+fUHM.format(new Date(d.rise))+', down '+fUHM.format(new Date(d.set))+'.':'')+'</p></details></li>'}).join('')+'</ul>':'<p class="none">The model returned no daily values.</p>')+
     '<p class="sub" style="margin-top:6px">Temperatures are in °C; tap a day for °F and wind. Times are local to the spot'+(o.zone?' ('+esc(o.zone)+')':'')+'. <b>Computer model forecast, not issued by a weather agency.</b> No forecaster has checked it, it can miss local effects such as mountains and coasts, and it never includes warnings. <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0), built from national weather services\' models.</p></section>';
   return h}
@@ -1208,22 +1214,22 @@ function spotWorldStorms(){var ws=wStorms().filter(function(w){return w.lon!=nul
 /* ---------- the weather bar: the spot's weather and alert status in one row above the map ----------
    It only repeats what "Your spot" already shows (same readings, same forecast, same alert verdict). Tapping it goes there. */
 function barData(){ // {temp, sky, parts[], src} or null while nothing has loaded
-  var popMax=function(a){var m=null;a.forEach(function(v){if(v!=null&&!isNaN(v)&&(m==null||v>m))m=v});return m},o={parts:[]},rain=function(v){if(v!=null)o.parts.push('Rain or snow chance, next 6 hours: '+(v>0?'up to '+Math.round(v)+'%':'0%'))};
+  var popMax=function(a){var m=null;a.forEach(function(v){if(v!=null&&!isNaN(v)&&(m==null||v>m))m=v});return m},o={parts:[]},rain=function(v,w){if(v!=null)o.parts.push(prCap(w||'rain or snow')+' chance, next 6 hours: '+(v>0?'up to '+Math.round(v)+'%':'0%'))};
   if(spotUS()&&lwOn()&&!LW.none){var ob=LW.obs,P=LW.daily||[],H=(LW.hourly||[]).filter(function(q){return Date.parse(q.endTime)>now()}).slice(0,6);
     if(ob){o.temp=Math.round(ob.temp)+'°F';o.sky=ob.text||'';o.kind=wxKind(ob.text,nightAt(ob.t,LW.pt&&LW.pt.sunrise,LW.pt&&LW.pt.sunset))}
     P.slice(0,2).forEach(function(q){if(q&&q.temperature!=null)o.parts.push(esc(q.name)+': '+(q.isDaytime?'high ':'low ')+esc(q.temperature)+'°')});
-    if(H.length)rain(popMax(H.map(function(q){return q.probabilityOfPrecipitation&&q.probabilityOfPrecipitation.value!=null?q.probabilityOfPrecipitation.value:0})));
+    if(H.length)rain(popMax(H.map(function(q){return q.probabilityOfPrecipitation&&q.probabilityOfPrecipitation.value!=null?q.probabilityOfPrecipitation.value:0})),prWord(prMin(H.map(function(q){return q.temperature})),H.map(function(q){return q.shortForecast||''}).join(' ')));
     return o.temp||o.parts.length?o:null}
   if(!gwOn())return null;
   if(GW.prov==='ca'&&GW.cp){var c=GW.cp,Hc=c.hours.filter(function(x){return x.t+36e5>now()}).slice(0,6);
     if(c.now){o.temp=Math.round(c.now.temp)+'°C';o.sky=c.now.text||'';o.kind=wxKind(c.now.text,nightAt(c.now.t,c.sunrise,c.sunset))}
     c.periods.slice(0,2).forEach(function(q){if(q.hi!=null)o.parts.push(esc(q.name)+': high '+Math.round(q.hi)+'°');else if(q.lo!=null)o.parts.push(esc(q.name)+': low '+Math.round(q.lo)+'°')});
-    if(Hc.length)rain(popMax(Hc.map(function(x){return x.pop})));
+    if(Hc.length)rain(popMax(Hc.map(function(x){return x.pop})),prWord(c2f(prMin(Hc.map(function(x){return x.temp}))),Hc.map(function(x){return x.sky||''}).join(' ')));
     return o.temp||o.parts.length?o:null}
   if(GW.prov==='om'&&GW.om){var m=GW.om,d=m.days[0];o.src='computer model';
     if(m.now){o.temp=Math.round(m.now.temp)+'°C';o.sky=WMO[m.now.code]||'';o.kind=wmoKind(m.now.code,nightAt(m.now.t,d&&d.rise,d&&d.set))}
     if(d&&d.hi!=null)o.parts.push('Today: high '+Math.round(d.hi)+'°'+(d.lo!=null?', low '+Math.round(d.lo)+'°':''));
-    if(m.hours.length)rain(popMax(m.hours.slice(0,6).map(function(x){return x.pop})));
+    if(m.hours.length)rain(popMax(m.hours.slice(0,6).map(function(x){return x.pop})),prWord(c2f(prMin(m.hours.slice(0,6).map(function(x){return x.temp}))),m.hours.slice(0,6).map(function(x){return WMO[x.code]||''}).join(' ')));
     return o.temp||o.parts.length?o:null}
   return null}
 function renderBar(){var el=$('wbar');if(!el)return;
